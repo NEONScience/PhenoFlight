@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 25,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -67.076899999999966,
+          18.021250000000066
+        ]
+      },
+      "properties" : {
+        "FID" : 25,
+        "Name" : "D04 - Lajas Experimental Station",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Relocatable",
+        "SymbolID" : 1,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 1,
+        "SiteID" : "LAJA"
+      }
+    }
+  ]
+}

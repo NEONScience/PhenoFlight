@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 7,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -87.393269999999973,
+          32.950460000000078
+        ]
+      },
+      "properties" : {
+        "FID" : 7,
+        "Name" : "D08 - Talladega National Forest",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Core",
+        "SymbolID" : 0,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 0,
+        "SiteID" : "TALL"
+      }
+    }
+  ]
+}

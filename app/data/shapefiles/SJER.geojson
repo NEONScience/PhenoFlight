@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 16,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -119.73227999999995,
+          37.108780000000024
+        ]
+      },
+      "properties" : {
+        "FID" : 16,
+        "Name" : "D17 - San Joaquin",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Core",
+        "SymbolID" : 0,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 0,
+        "SiteID" : "SJER"
+      }
+    }
+  ]
+}

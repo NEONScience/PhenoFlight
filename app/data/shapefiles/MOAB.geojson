@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 39,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -109.38826999999998,
+          38.248330000000067
+        ]
+      },
+      "properties" : {
+        "FID" : 39,
+        "Name" : "D13 - Moab",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Relocatable",
+        "SymbolID" : 1,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 1,
+        "SiteID" : "MOAB"
+      }
+    }
+  ]
+}

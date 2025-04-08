@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 34,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -99.106555999999955,
+          47.161647000000073
+        ]
+      },
+      "properties" : {
+        "FID" : 34,
+        "Name" : "D09 - Dakota Coteau Field School",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Relocatable",
+        "SymbolID" : 1,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 1,
+        "SiteID" : "DCFS"
+      }
+    }
+  ]
+}

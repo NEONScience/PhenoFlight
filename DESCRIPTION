@@ -1,0 +1,25 @@
+Package: phenoflight
+Title: PhenoFlight
+Version: 1.0.0
+Authors@R: c(
+  person("John", "Musinsky", , "jmusinsky@battelleecology.org",
+  role = c("aut", "cre"))
+  )
+Description: This Shiny App displays satellite and near surface phenology information at NEON sites coincident with AOP collections, as well as maps of AOP flight boxes and weather quality data.
+License: Private
+URL: https://github.com/NEONScience/phenoflight
+BugReports: https://github.com/NEONScience/phenoflight/issues
+Imports:
+  DBI,
+  ggplot2,
+  tidyverse,
+  dplyr,
+  plotly,
+  raster,
+  sp,
+  sf,
+  leaflet,
+  glue
+Remotes:
+  NEONScience/restR2,
+ 
