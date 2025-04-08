@@ -1,5 +1,5 @@
-Shiny PhenoFlight application for displaying actual AOP flight-year and long-term mean peak greenness from MODIS EVI for NEON sites; for displaying PhenoCam images of vegetation condition during AOP flights; and 
-	displaying flight boundaries and cloud conditions present during AOP data acquisitions.
+Shiny application for displaying actual AOP flight-year and long-term mean peak greenness from MODIS EVI for NEON sites, PhenoCam images of vegetation condition during AOP flights, and 
+	flight boundaries and cloud conditions present during AOP collections.
 	Code supporting PhenoFlight app:
 	- **app** folder: PhenoFlight application and dockerfile to create container running shiny server.
 	- **jobs** folder: R script run as scheduled job to update PostgreSQL database and dockerfile to create container from which job is run.
