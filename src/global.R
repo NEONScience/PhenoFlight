@@ -3,28 +3,19 @@
 
 # Load required libraries
 library(DBI)
-library(tidyverse)
+# library(ggplot2)
+# library(tidyverse)
+library(dplyr)
 library(plotly)
 library(raster)
-library(sp)
+# library(sp)
 library(sf)
 library(leaflet)
 #library(leaflet.extras)
 #library(leafem)
 library(glue)
+library(shiny)
 
-# #figure out what  packages are used - put this after library() calls in global. don't need to run entire script
-packageload <- (.packages())
-used.functions.g <- NCmisc::list.functions.in.file(filename = 'global.R', alphabetic = FALSE)
-used.functions.s <- NCmisc::list.functions.in.file(filename = 'server.R', alphabetic = FALSE)
-used.functions.u <- NCmisc::list.functions.in.file(filename = 'ui.R', alphabetic = FALSE)
-used.functions <- c(used.functions.g, used.functions.s, used.functions.u)
-print(used.functions)
-used.packages <- gsub('package:','',unique(unlist(regmatches(names(used.functions),gregexpr('package:[[:alpha:]]+',names(used.functions))))))
-print(used.packages)
-unused.packages <- packageload[!(packageload %in% used.packages)]
-print(unused.packages)
-# ##
 
 # Database connection settings
 # These will be overridden by environment variables in Docker
@@ -72,7 +63,11 @@ df <- dbGetQuery(conn,
                   JOIN site_info si
                   ON si.site_id = mes.site
                   GROUP BY mes.site_id, mes.veg_type, mes.veg_desc, mes.doy")
-dbDisconnect(conn)
+# dbDisconnect(conn)
+#close database connection when app closes
+shiny::onStop(function() {
+  DBI::dbDisconnect(conn)
+})
 
 # Create the site names list for selection input
 site.names <- sort(as.vector(unique(df$site_id)))

@@ -11,15 +11,10 @@ URL: https://github.com/NEONScience/phenoflight
 BugReports: https://github.com/NEONScience/phenoflight/issues
 Imports:
   DBI,
-  ggplot2,
-  tidyverse,
   dplyr,
   plotly,
   raster,
-  sp,
   sf,
   leaflet,
-  glue
-Remotes:
-  NEONScience/restR2,
- 
+  glue,
+  shiny
