@@ -20,10 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgdal-dev \
     libgeos-dev \
 	gal-bin \
-    libsqlite3-dev \
-	libssl-dev \
 	libubunits2-dev
-	libpng-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
