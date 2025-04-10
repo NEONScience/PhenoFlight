@@ -10,11 +10,14 @@ License: Private
 URL: https://github.com/NEONScience/phenoflight
 BugReports: https://github.com/NEONScience/phenoflight/issues
 Imports:
-  DBI,
-  dplyr,
+  leaflet,
   plotly,
   raster,
-  sf,
-  leaflet,
+  sf
+AlreadyInstalled:
+  DBI,
+  dplyr,
+  gargle,
   glue,
   shiny
+  
