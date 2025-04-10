@@ -57,17 +57,17 @@ server <-function(input, output, session) {
   }
   
   df_subset <- reactive({
-    conn1 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
+    # conn1 <- dbConnect(
+    #   RPostgres::Postgres(),
+    #   dbname = db,
+    #   host = db_host,
+    #   port = db_port,
+    #   user = db_user,
+    #   password = db_pass
+    # )
     
     # Use a pivot query to transform long format to wide format
-    df1 <- dbGetQuery(conn1, glue("
+    df1 <- dbGetQuery(conn, glue("
     SELECT 
       mes.site_id, 
       si.domain_site, 
@@ -113,20 +113,20 @@ server <-function(input, output, session) {
                           YR_2006 = yr_2006, YR_2005 = yr_2005, YR_2004 = yr_2004, YR_2003 = yr_2003,
                           DOY = doy, MEAN = mean)
     
-    dbDisconnect(conn1)
+    # dbDisconnect(conn1)
     data.frame(df1)
   })
   
   # Create data frame for table under plot
   df_data_subset <- reactive({
-    conn2 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
+    # conn2 <- dbConnect(
+    #   RPostgres::Postgres(),
+    #   dbname = db,
+    #   host = db_host,
+    #   port = db_port,
+    #   user = db_user,
+    #   password = db_pass
+    # )
     
     year_num <- sub("YR_", "", input$year)
     
@@ -150,7 +150,7 @@ server <-function(input, output, session) {
             AND ae.survey_year = s.survey_year
           WHERE si.domain_site = '{input$site}'")
     
-    df2 <- dbGetQuery(conn2, query)
+    df2 <- dbGetQuery(conn, query)
     
     df2 <- df2 %>%
       rename(
@@ -168,19 +168,19 @@ server <-function(input, output, session) {
         "Actual EVI Start" = evi_start,
         "Actual EVI End" = evi_end
       )
-    dbDisconnect(conn2)
+    # dbDisconnect(conn2)
     df2
   })
   
   df_data_subset2 <- reactive({
-    conn3 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
+    # conn3 <- dbConnect(
+    #   RPostgres::Postgres(),
+    #   dbname = db,
+    #   host = db_host,
+    #   port = db_port,
+    #   user = db_user,
+    #   password = db_pass
+    # )
     
     # Extract year number from input$year
     year_num <- sub("YR_", "", input$year)
@@ -188,7 +188,7 @@ server <-function(input, output, session) {
     print(paste("Processing request for site:", input$site, "year:", year_num))
     
     # More robust query with LEFT JOINs to handle missing related data
-    df3 <- dbGetQuery(conn3, 
+    df3 <- dbGetQuery(conn, 
                       glue("SELECT si.domain_site, si.nlcd_shp, si.fb_shp, si.tos_shp, si.fs_shp, wq.wqa_tif, 
       pi2.pheno_img, si.lat, si.lon, si.zoom, si.xrange, si.yrange, 
       si.nlcdtype, si.nlcdleg, si.nlcdlayername,
@@ -236,7 +236,7 @@ server <-function(input, output, session) {
       )
     } else {
       # Create a default dataframe with site info
-      df3 <- dbGetQuery(conn3, glue("
+      df3 <- dbGetQuery(conn, glue("
       SELECT 
         domain_site, 
         nlcd_shp, fb_shp, tos_shp, fs_shp,
@@ -284,7 +284,7 @@ server <-function(input, output, session) {
       }
     }
     
-    dbDisconnect(conn3)
+    # dbDisconnect(conn3)
     print("Final column names:")
     print(names(df3))
     data.frame(df3)

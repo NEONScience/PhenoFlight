@@ -3,9 +3,7 @@
 
 # Load required libraries
 library(DBI)
-library(ggplot2)
 library(tidyverse)
-#library(dplyr)
 library(plotly)
 library(raster)
 library(sp)
@@ -14,6 +12,19 @@ library(leaflet)
 #library(leaflet.extras)
 #library(leafem)
 library(glue)
+
+# #figure out what  packages are used - put this after library() calls in global. don't need to run entire script
+packageload <- (.packages())
+used.functions.g <- NCmisc::list.functions.in.file(filename = 'global.R', alphabetic = FALSE)
+used.functions.s <- NCmisc::list.functions.in.file(filename = 'server.R', alphabetic = FALSE)
+used.functions.u <- NCmisc::list.functions.in.file(filename = 'ui.R', alphabetic = FALSE)
+used.functions <- c(used.functions.g, used.functions.s, used.functions.u)
+print(used.functions)
+used.packages <- gsub('package:','',unique(unlist(regmatches(names(used.functions),gregexpr('package:[[:alpha:]]+',names(used.functions))))))
+print(used.packages)
+unused.packages <- packageload[!(packageload %in% used.packages)]
+print(unused.packages)
+# ##
 
 # Database connection settings
 # These will be overridden by environment variables in Docker
