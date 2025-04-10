@@ -4,7 +4,7 @@ RUN rm -rf /srv/shiny-server/* && \
     touch /srv/shiny-server/.Renviron && \
     chown shiny:shiny /srv/shiny-server/.Renviron
 
-COPY src/ /srv/shiny-server/
+COPY --chown=shiny:shiny src/ /srv/shiny-server/
 COPY entrypoint.sh /
 RUN chmod +x entrypoint.sh
 
