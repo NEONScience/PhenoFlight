@@ -1,8 +1,5 @@
 FROM rocker/shiny-verse:latest
 
-ARG GITHUB_PAT
-ENV GITHUB_PAT=$GITHUB_PAT
-
 RUN rm -rf /srv/shiny-server/* && \
     touch /srv/shiny-server/.Renviron && \
     chown shiny:shiny /srv/shiny-server/.Renviron

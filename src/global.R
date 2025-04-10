@@ -28,7 +28,7 @@ library(googleCloudStorageR)
 db_host <- Sys.getenv("DB_HOST", "localhost")
 # db_port <- Sys.getenv("DB_PORT", "5432")
 # db_user <- Sys.getenv("DB_USER", "postgres")
-db_pass <- Sys.getenv("DB_PASSWORD", "neonaop")
+db_pass <- Sys.getenv("DB_TOKEN", "neonaop")
 
 #connect to GCS
 message('connect to GCS')
