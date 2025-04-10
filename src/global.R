@@ -15,23 +15,41 @@ library(leaflet)
 #library(leafem)
 library(glue)
 library(shiny)
+library(gargle)
+library(googleCloudStorageR)
+
+
+
 
 
 # Database connection settings
 # These will be overridden by environment variables in Docker
-db <- Sys.getenv("DB_NAME", "PhenoFlightDB")
+# db <- Sys.getenv("DB_NAME", "PhenoFlightDB")
 db_host <- Sys.getenv("DB_HOST", "localhost")
-db_port <- Sys.getenv("DB_PORT", "5432")
-db_user <- Sys.getenv("DB_USER", "postgres")
+# db_port <- Sys.getenv("DB_PORT", "5432")
+# db_user <- Sys.getenv("DB_USER", "postgres")
 db_pass <- Sys.getenv("DB_PASSWORD", "neonaop")
+
+#connect to GCS
+message('connect to GCS')
+my_token <- gargle::token_fetch(scope='https://www.googleapis.com/auth/cloud-platform')
+googleCloudStorageR::gcs_auth(token = my_token)
+message('connection successful')
+
+#set GCS bucket - always point to prod? or should nonprod use nonprod bucket and prod use prod bucket? 
+if(grepl("nonprod", db_host)){
+  googleCloudStorageR::gcs_global_bucket("neon-nonprod-aop-dashboards")
+}else{
+  googleCloudStorageR::gcs_global_bucket("neon-aop-dashboards")
+}
 
 # Initial database query for site names
 conn <- dbConnect(
   RPostgres::Postgres(),
-  dbname = db,
+  dbname = 'phenoflight',
   host = db_host,
-  port = db_port,
-  user = db_user,
+  port = '5432',
+  user = 'shiny_phenoflight',
   password = db_pass
 )
 

@@ -10,6 +10,7 @@ License: Private
 URL: https://github.com/NEONScience/phenoflight
 BugReports: https://github.com/NEONScience/phenoflight/issues
 Imports:
+  googleCloudStorageR,
   leaflet,
   plotly,
   raster,
