@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 12,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -105.58236999999997,
+          40.054250000000025
+        ]
+      },
+      "properties" : {
+        "FID" : 12,
+        "Name" : "D13 - Niwot Ridge Mountain Research Station",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Core",
+        "SymbolID" : 0,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 0,
+        "SiteID" : "NIWO"
+      }
+    }
+  ]
+}

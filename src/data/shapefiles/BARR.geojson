@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 44,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -156.61935999999997,
+          71.282410000000084
+        ]
+      },
+      "properties" : {
+        "FID" : 44,
+        "Name" : "D18 - Barrow Environmental Observatory",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Relocatable",
+        "SymbolID" : 1,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 1,
+        "SiteID" : "BARR"
+      }
+    }
+  ]
+}

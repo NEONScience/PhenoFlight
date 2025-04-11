@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 43,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -119.26218999999998,
+          37.033370000000048
+        ]
+      },
+      "properties" : {
+        "FID" : 43,
+        "Name" : "D17 - Soaproot Saddle",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Relocatable",
+        "SymbolID" : 1,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 1,
+        "SiteID" : "SOAP"
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 0,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -72.172659999999951,
+          42.53690000000006
+        ]
+      },
+      "properties" : {
+        "FID" : 0,
+        "Name" : "D01 - Harvard Forest",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Core",
+        "SymbolID" : 0,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 0,
+        "SiteID" : "HARV"
+      }
+    }
+  ]
+}

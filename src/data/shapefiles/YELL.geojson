@@ -1,0 +1,29 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [
+    {
+      "type" : "Feature",
+      "id" : 11,
+      "geometry" : {
+        "type" : "Point",
+        "coordinates" : [
+          -110.53913999999997,
+          44.95348000000007
+        ]
+      },
+      "properties" : {
+        "FID" : 11,
+        "Name" : "D12 - Yellowstone Northern Range (Frog Rock)",
+        "FolderPath" : "NEON Project Locations (v16)/NEON Core",
+        "SymbolID" : 0,
+        "AltMode" : -1,
+        "Base" : 0,
+        "Snippet" : " ",
+        "PopupInfo" : " ",
+        "HasLabel" : -1,
+        "LabelID" : 0,
+        "SiteID" : "YELL"
+      }
+    }
+  ]
+}
