@@ -1,670 +1,662 @@
-### Project Info ####
-#****************************************************#
-# Project: PhenoFlight                               #
-# AOP Contact: jmusinsky@battelleecology.org         #
-# National Ecological Observatory Network, Battelle  #
-#****************************************************#
+#server.r
 
+server<-function(input, output,session) {
+  
+  rv <- shiny::reactiveValues(enableDownload = FALSE)
 
-### Define Server function for PhenoFlight application ####
-server <-function(input, output, session) {
-  
-  # Function to transform paths from database to the new file structure
-  transformFilePath <- function(path, file_type) {
-    if(is.na(path) || is.null(path)) return(NA)
+  generate_output <- reactive({
+    if(debug==1){browser()}
+    ##############################################################
+    ##for testing only
+    #setwd("C:/Users/cscott/Documents/NEON-titration-shiny-app/titration-app-test")
+    #options(stringsAsFactors = F)
+    #inputFile <- read.csv("titrationDataTemplate-example2.csv", header = T, skip = 1)
+    #inputFile <- read.csv("titration_PRIN_20170317_ANC.csv", header = T)
+    #inputFile <- read.csv("titration_CRAM_20170606_GRAN_ANC.csv", header = T)
+    #inputFile <- read.csv("titration_PRLA_20170614_IPT_ALK.csv", header = T)
+    ##############################################################
     
-    # Extract just the filename
-    filename <- basename(path)
+    #turn off download button
+    shinyjs::disable('downloadData')
     
-    # Map to new directory structure based on file type
-    if(file_type == "phenocam") {
-      return(file.path("www/phenocam", filename))
-    } else if(file_type == "geotiff" || file_type == "tif") {
-      return(file.path("data/rasters", filename))
-    } else if(file_type == "shapefile" || file_type == "geojson") {
-      return(file.path("data/shapefiles", filename))
+    #read in file ----
+    inFile <- input$input_file
+    if(is.null(inFile))     
+      return(NULL)
+    inputFile <- read.csv(inFile$datapath, header = T, as.is = T, skip = 1)
+
+    #Check that file is good - has rows, first column is siteID (likely to be titration file if true)
+    if(nrow(inputFile)<1 | names(inputFile)[1] != 'siteID'){
+      shinyWidgets::sendSweetAlert(session = session,
+                                   type = 'error',
+                                   title = 'Error',
+                                   text = 'The file contains no data or is not a titration file')
+      return(NULL)
     }
     
-    # Return original if no mapping found
-    return(path)
-  }
-  
-  # Function to check if a file exists and return a valid path or NA
-  validateFilePath <- function(path) {
-    if(is.na(path) || is.null(path)) return(NA)
-    
-    if(file.exists(path)) {
-      return(path)
+    if(!"replicate" %in% names(inputFile)){
+        inputFile$replicate <- "No"
     }
+    # inputFile <- inputFile[c("siteID", "stationID", "measuredBy", "titrationLocation", "collectDate", "collectTime", "titrationDate", "titrationTime", "sampleType", 
+    #                "pHMeterCalibration", "pH4CheckValue", "pH7CheckValue", "normality", "initialSampleTemp", "sampleVolume", "methodType", "replicate", "remarks", 
+    #                "counterReading", "pH", "changeCount", "changepH", "pHPerCount", "Titrant.volume..Vt..mL.", "Vo...Vt..mL.", "X10..pH", "X.Vo.Vt.10..pH..mL.")]
+    # 
     
-    # Try alternative directory structures
-    possible_paths <- c(
-      path,
-      file.path("www/phenocam", basename(path)),
-      file.path("data/rasters", basename(path)),
-      file.path("data/shapefiles", basename(path))
-    )
-    
-    for(alt_path in possible_paths) {
-      if(file.exists(alt_path)) {
-        return(alt_path)
-      }
-    }
-    
-    # Return NA if no valid path found
-    warning(paste("File not found:", path))
-    return(NA)
-  }
-  
-  df_subset <- reactive({
-    conn1 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
-    
-    # Use a pivot query to transform long format to wide format
-    df1 <- dbGetQuery(conn1, glue("
-    SELECT 
-      mes.site_id, 
-      si.domain_site, 
-      mes.veg_type, 
-      mes.veg_desc, 
-      mes.doy,
-      MAX(CASE WHEN mes.year = 2003 THEN mes.evi_value END) as yr_2003,
-      MAX(CASE WHEN mes.year = 2004 THEN mes.evi_value END) as yr_2004,
-      MAX(CASE WHEN mes.year = 2005 THEN mes.evi_value END) as yr_2005,
-      MAX(CASE WHEN mes.year = 2006 THEN mes.evi_value END) as yr_2006,
-      MAX(CASE WHEN mes.year = 2007 THEN mes.evi_value END) as yr_2007,
-      MAX(CASE WHEN mes.year = 2008 THEN mes.evi_value END) as yr_2008,
-      MAX(CASE WHEN mes.year = 2009 THEN mes.evi_value END) as yr_2009,
-      MAX(CASE WHEN mes.year = 2010 THEN mes.evi_value END) as yr_2010,
-      MAX(CASE WHEN mes.year = 2011 THEN mes.evi_value END) as yr_2011,
-      MAX(CASE WHEN mes.year = 2012 THEN mes.evi_value END) as yr_2012,
-      MAX(CASE WHEN mes.year = 2013 THEN mes.evi_value END) as yr_2013,
-      MAX(CASE WHEN mes.year = 2014 THEN mes.evi_value END) as yr_2014,
-      MAX(CASE WHEN mes.year = 2015 THEN mes.evi_value END) as yr_2015,
-      MAX(CASE WHEN mes.year = 2016 THEN mes.evi_value END) as yr_2016,
-      MAX(CASE WHEN mes.year = 2017 THEN mes.evi_value END) as yr_2017,
-      MAX(CASE WHEN mes.year = 2018 THEN mes.evi_value END) as yr_2018,
-      MAX(CASE WHEN mes.year = 2019 THEN mes.evi_value END) as yr_2019,
-      MAX(CASE WHEN mes.year = 2020 THEN mes.evi_value END) as yr_2020,
-      MAX(CASE WHEN mes.year = 2021 THEN mes.evi_value END) as yr_2021,
-      MAX(CASE WHEN mes.year = 2022 THEN mes.evi_value END) as yr_2022,
-      MAX(CASE WHEN mes.year = 2023 THEN mes.evi_value END) as yr_2023,
-      MAX(CASE WHEN mes.year = 2024 THEN mes.evi_value END) as yr_2024,
-      mes.mean,
-      si.domain_site  
-    FROM site_info si   
-    JOIN modis_evi_slopderiv_long mes
-    ON si.site_id = mes.site 
-    WHERE si.domain_site = '{input$site}'
-    GROUP BY mes.site_id, si.domain_site, mes.veg_type, mes.veg_desc, mes.doy, mes.mean
-    ORDER BY mes.doy"))
-    
-    df1 <- df1 %>% rename(YR_2024 = yr_2024, YR_2023 = yr_2023,
-                          YR_2022 = yr_2022, YR_2021 = yr_2021, YR_2020 = yr_2020, YR_2019 = yr_2019,
-                          YR_2018 = yr_2018, YR_2017 = yr_2017, YR_2016 = yr_2016, YR_2015 = yr_2015,
-                          YR_2014 = yr_2014, YR_2013 = yr_2013, YR_2012 = yr_2012, YR_2011 = yr_2011,
-                          YR_2010 = yr_2010, YR_2009 = yr_2009, YR_2008 = yr_2008, YR_2007 = yr_2007,
-                          YR_2006 = yr_2006, YR_2005 = yr_2005, YR_2004 = yr_2004, YR_2003 = yr_2003,
-                          DOY = doy, MEAN = mean)
-    
-    dbDisconnect(conn1)
-    data.frame(df1)
-  })
-  
-  # Create data frame for table under plot
-  df_data_subset <- reactive({
-    conn2 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
-    
-    year_num <- sub("YR_", "", input$year)
-    
-    query <- glue("SELECT si.site_id, si.domain_site, 
-          p.veg_type, p.veg_desc, 
-          TO_CHAR(p.mean_phenocam_start::date, 'Mon-DD') as mean_phenocam_start,
-          TO_CHAR(p.mean_phenocam_end::date, 'Mon-DD') as mean_phenocam_end,
-          TO_CHAR(me.mean_evi_start::date, 'Mon-DD') as mean_evi_start,
-          TO_CHAR(me.mean_evi_end::date, 'Mon-DD') as mean_evi_end,
-          me.stdev,
-          TO_CHAR(s.survey_start::date, 'YYYY-MM-DD') as survey_start,
-          TO_CHAR(s.survey_end::date, 'YYYY-MM-DD') as survey_end,
-          TO_CHAR(ae.evi_start::date, 'YYYY-MM-DD') as evi_start,
-          TO_CHAR(ae.evi_end::date, 'YYYY-MM-DD') as evi_end
-          FROM phenocam p 
-          JOIN site_info si ON si.site_id = p.site_id 
-          JOIN mean_evi me ON si.site_id = me.site_id 
-          JOIN surveys s ON s.site_id = si.site_id 
-            AND s.survey_year = '{year_num}'
-          JOIN annual_evi ae ON ae.site_id = si.site_id 
-            AND ae.survey_year = s.survey_year
-          WHERE si.domain_site = '{input$site}'")
-    
-    df2 <- dbGetQuery(conn2, query)
-    
-    df2 <- df2 %>%
-      rename(
-        "Site ID" = site_id,
-        "Domain & Site" = domain_site,
-        "Veg ID" = veg_type,
-        "Veg Type" = veg_desc,
-        "Mean PhenoCam Start" = mean_phenocam_start,
-        "Mean PhenoCam End" = mean_phenocam_end,
-        "Mean EVI Start" = mean_evi_start,
-        "Mean EVI End" = mean_evi_end,
-        "Std Dev" = stdev,
-        "Survey Start" = survey_start,
-        "Survey End" = survey_end,
-        "Actual EVI Start" = evi_start,
-        "Actual EVI End" = evi_end
+    # ##alert user to use new format ----
+    # if doesn't have fieldpH AND it is newer than release date of spreadsheet, then alert  #
+    if(!'fieldpH' %in% names(inputFile) & as.Date(as.character(inputFile$titrationDate[1]),format='%Y%m%d') > as.Date('2023-02-05')){
+      sendSweetAlert(
+        session=session,
+        title='Error',
+        text='Please use the new titration data spreadsheet in NEON.DOC.002906 Rev J',
+        type='error',
+        html=TRUE,
+        closeOnClickOutside = FALSE,
+        width='40%'
       )
-    dbDisconnect(conn2)
-    df2
-  })
-  
-  df_data_subset2 <- reactive({
-    conn3 <- dbConnect(
-      RPostgres::Postgres(),
-      dbname = db,
-      host = db_host,
-      port = db_port,
-      user = db_user,
-      password = db_pass
-    )
+      return(NULL)
+    }
     
-    # Extract year number from input$year
-    year_num <- sub("YR_", "", input$year)
+    outputFile <- inputFile[1, 1:19]
+    temp <- inputFile$initialSampleTemp[1]
+    volume <- inputFile$sampleVolume[1]
+    acid_conc <- inputFile$normality[1]
+    methodType <- toupper(inputFile$methodType[1])
+    inc_method <- ifelse(methodType=="IPT", 1, 0) 
+    gran_method <- ifelse(methodType=="GRAN", 1, 0)
+    fit_method <- 0 
+    fixed_method <- 0
+    #create one cell of pH counter pairs
+    pHCounterPair <- paste(inputFile$pH[!is.na(inputFile$pH)], inputFile$counterReading[!is.na(inputFile$pH)], sep=" ")
+    data <- paste(pHCounterPair, sep = '', collapse = ' ')
+   
+    #other inputs that won't come from our inputFile
+    filtered <- ifelse(inputFile$sampleType[1]=="ALK", "no", "yes")
+    cor_factor <- 1.01
+    units <- "digital"
     
-    print(paste("Processing request for site:", input$site, "year:", year_num))
+    perl_script <- "ac_calcs_justcalcs.pl"
+    # perl_script <- "test.pl"
+    #run perl script, return alk/anc values!
+    cmd <- paste ("perl", perl_script, temp, volume, filtered, acid_conc, cor_factor, units, paste("\"(", data, ")\"", sep=""), inc_method, gran_method, fit_method, fixed_method, sep = " ")
+    perl_output <- system(cmd, intern=T)
+    perl_output <- as.numeric(perl_output)
+    #perl_output
     
-    # More robust query with LEFT JOINs to handle missing related data
-    df3 <- dbGetQuery(conn3, 
-                      glue("SELECT si.domain_site, si.nlcd_shp, si.fb_shp, si.tos_shp, si.fs_shp, wq.wqa_tif, 
-      pi2.pheno_img, si.lat, si.lon, si.zoom, si.xrange, si.yrange, 
-      si.nlcdtype, si.nlcdleg, si.nlcdlayername,
-      s.survey_mid, s.survey_width, me.mean_evi_mid, me.mean_evi_width, 
-      '{year_num}' as survey_year  
-      FROM site_info si
-      LEFT JOIN surveys s ON si.site_id = s.site_id AND s.survey_year = '{year_num}'
-      LEFT JOIN pheno_img pi2 ON pi2.site_id = si.site_id AND pi2.survey_year = '{year_num}'
-      LEFT JOIN weather_qa wq ON wq.site_id = si.site_id AND wq.survey_year = '{year_num}'
-      LEFT JOIN mean_evi me ON me.site_id = si.site_id
-      WHERE si.domain_site = '{input$site}'
-      LIMIT 1"))
-    
-    print("Retrieved data structure:")
-    print(str(df3))
-    
-    if(nrow(df3) > 0) {
-      # Transform file paths
-      df3$nlcd_shp <- sapply(df3$nlcd_shp, function(path) transformFilePath(path, "shapefile"))
-      df3$fb_shp <- sapply(df3$fb_shp, function(path) transformFilePath(path, "shapefile"))
-      df3$tos_shp <- sapply(df3$tos_shp, function(path) transformFilePath(path, "shapefile"))
-      df3$fs_shp <- sapply(df3$fs_shp, function(path) transformFilePath(path, "shapefile"))
-      df3$wqa_tif <- sapply(df3$wqa_tif, function(path) transformFilePath(path, "geotiff"))
-      df3$pheno_img <- sapply(df3$pheno_img, function(path) transformFilePath(path, "phenocam"))
-      
-      df3 <- df3 %>% rename(
-        NLCD_SHP = nlcd_shp, 
-        FB_SHP = fb_shp, 
-        TOS_SHP = tos_shp, 
-        FS_SHP = fs_shp,
-        WQA_TIF = wqa_tif, 
-        PHENO_IMG = pheno_img, 
-        LAT = lat, 
-        LON = lon, 
-        ZOOM = zoom, 
-        XRANGE = xrange, 
-        YRANGE = yrange, 
-        NLCDTYPE = nlcdtype, 
-        NLCDLEG = nlcdleg, 
-        NLCDLAYERNAME = nlcdlayername,
-        EVIMIDPOINT = mean_evi_mid, 
-        EVIWIDTH = mean_evi_width,
-        ACTUAL_SURVEY_MID = survey_mid,
-        ACTUAL_SURVEY_WIDTH = survey_width
-      )
+    ##############################################################################################################
+    ##############################################################################################################
+    ##############################################################################################################
+    if (!is.na(perl_output[3])){
+      GRAN_meq_output <- perl_output[3] 
+      GRAN_mg_output <- perl_output[4]
     } else {
-      # Create a default dataframe with site info
-      df3 <- dbGetQuery(conn3, glue("
-      SELECT 
-        domain_site, 
-        nlcd_shp, fb_shp, tos_shp, fs_shp,
-        lat, lon, zoom, xrange, yrange,
-        nlcdtype, nlcdleg, nlcdlayername
-      FROM site_info
-      WHERE domain_site = '{input$site}'
-      LIMIT 1
-    "))
-      
-      if(nrow(df3) > 0) {
-        # Add default values for missing columns
-        df3$WQA_TIF <- NA
-        df3$PHENO_IMG <- NA
-        df3$EVIMIDPOINT <- NA
-        df3$EVIWIDTH <- NA
-        df3$ACTUAL_SURVEY_MID <- NA
-        df3$ACTUAL_SURVEY_WIDTH <- NA
-        df3$survey_year <- year_num
-        
-        df3 <- df3 %>% rename(
-          NLCD_SHP = nlcd_shp, 
-          FB_SHP = fb_shp, 
-          TOS_SHP = tos_shp,
-          FS_SHP = fs_shp, 
-          LAT = lat, 
-          LON = lon, 
-          ZOOM = zoom, 
-          XRANGE = xrange, 
-          YRANGE = yrange, 
-          NLCDTYPE = nlcdtype, 
-          NLCDLEG = nlcdleg, 
-          NLCDLAYERNAME = nlcdlayername
-        )
-      } else {
-        warning("No site info found - creating empty dataframe")
-        df3 <- data.frame(
-          domain_site = input$site,
-          NLCD_SHP = NA, FB_SHP = NA, TOS_SHP = NA, FS_SHP = NA, WQA_TIF = NA, 
-          PHENO_IMG = NA, LAT = NA, LON = NA, ZOOM = NA, XRANGE = NA, YRANGE = NA,
-          NLCDTYPE = NA, NLCDLEG = NA, NLCDLAYERNAME = NA,
-          EVIMIDPOINT = NA, EVIWIDTH = NA, ACTUAL_SURVEY_MID = NA, 
-          ACTUAL_SURVEY_WIDTH = NA, survey_year = year_num
-        )
+      GRAN_meq_output <- perl_output[5] 
+      GRAN_mg_output <- perl_output[6] 
+    }
+    outputFile$alkMeqPerL <- ifelse(inputFile$sampleType[1]=="ALK", ifelse(methodType=="IPT", perl_output[1], GRAN_meq_output), NA)
+    outputFile$alkMgPerL <- ifelse(inputFile$sampleType[1]=="ALK", ifelse(methodType=="IPT", perl_output[2], GRAN_mg_output), NA)
+    outputFile$ancMeqPerL <- ifelse(inputFile$sampleType[1]=="ANC", ifelse(methodType=="IPT", perl_output[1], GRAN_meq_output), NA)
+    outputFile$ancMgPerL <- ifelse(inputFile$sampleType[1]=="ANC", ifelse(methodType=="IPT", perl_output[2], GRAN_mg_output), NA)
+    outputFile$alkMeqPerL <- ifelse(!is.na(outputFile$alkMeqPerL), round(outputFile$alkMeqPerL, 2), NA)
+    outputFile$alkMgPerL <- ifelse(!is.na(outputFile$alkMgPerL), round(outputFile$alkMgPerL, 2), NA)
+    outputFile$ancMeqPerL <- ifelse(!is.na(outputFile$ancMeqPerL), round(outputFile$ancMeqPerL, 2), NA)
+    outputFile$ancMgPerL <- ifelse(!is.na(outputFile$ancMgPerL), round(outputFile$ancMgPerL, 2), NA)
+    
+    #create the rest of the fields required for ingest
+    
+    #create stationID as actual named location: 
+    #validate stationID input against one of these: c("s2", "re", "in", "ot", "c0", "c1", "c2", "c3", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8")
+    outputFile$stationID <- ifelse(substr(inputFile$stationID[1], 1, 1) == "c", 
+                                   paste(toupper(inputFile$siteID[1]), "AOS.buoy", tolower(inputFile$stationID[1]), sep = "."),
+                                   ifelse(inputFile$stationID[1]=="re", 
+                                          paste(toupper(inputFile$siteID[1]), "AOS.reach", sep = "."),
+                                          ifelse(substr(inputFile$stationID[1], 1, 1) == "w", 
+                                                 paste(toupper(inputFile$siteID[1]), "AOS.groundwater.well", paste0("00", substr(inputFile$stationID[1], nchar(inputFile$stationID[1]), nchar(inputFile$stationID[1]))), sep = "."), 
+                                                 ifelse(inputFile$stationID[1]=="if", 
+                                                        paste0(toupper(inputFile$siteID[1]), ".AOS.inflow"), 
+                                                        ifelse(inputFile$stationID[1]=="ot", 
+                                                               paste0(toupper(inputFile$siteID[1]), ".AOS.littoral4"),
+                                                               paste0(toupper(inputFile$siteID[1]), ".AOS.S2"))))))
+    
+    #combine date and time (make sure date is in right format first), and startDate = collectDate
+    if(substr(inputFile$collectDate[1], 1, 2)=="20" & grepl("-", inputFile$collectDate[1])){
+      collectDate <- as.Date(inputFile$collectDate[1], "%Y-%m-%d")
+    } else if(substr(inputFile$collectDate[1], 1, 2)=="20" & !grepl("-", inputFile$collectDate[1])){
+      collectDate <- paste(substr(inputFile$collectDate[1], 1, 4), substr(inputFile$collectDate[1], 5, 6), substr(inputFile$collectDate[1], 7, 8), sep = "-")
+    } else {
+      collectDate <- as.Date(inputFile$collectDate[1], "%m/%d/%Y")
+    }
+    
+    if(substr(inputFile$titrationDate[1], 1, 2)=="20" & grepl("-", inputFile$titrationDate[1])){
+      titrationDate <- as.Date(inputFile$titrationDate[1], "%Y-%m-%d")
+    } else if(substr(inputFile$titrationDate[1], 1, 2)=="20" & !grepl("-", inputFile$titrationDate[1])){
+      titrationDate <- paste(substr(inputFile$titrationDate[1], 1, 4), substr(inputFile$titrationDate[1], 5, 6), substr(inputFile$titrationDate[1], 7, 8), sep = "-")
+    } else {
+      titrationDate <- as.Date(inputFile$titrationDate[1], "%m/%d/%Y")
+    }
+    
+    outputFile$collectDate <- ifelse(nchar(inputFile$collectTime[1])==3,
+                                     paste(collectDate, "T0", substr(inputFile$collectTime[1], 1, 1), ":", substr(inputFile$collectTime[1], 2, 3), sep = ""),
+                                     ifelse(nchar(inputFile$collectTime[1])==4 & !grepl(":", inputFile$collectTime[1]), 
+                                            paste(collectDate, "T", substr(inputFile$collectTime[1], 1, 2), ":", substr(inputFile$collectTime[1], 3, 4), sep = ""),
+                                            ifelse(nchar(inputFile$collectTime[1])==4 & grepl(":", inputFile$collectTime[1]),
+                                            paste(collectDate, "T0", inputFile$collectTime[1], sep = ""),
+                                                   paste(collectDate, "T", inputFile$collectTime[1], sep = ""))))
+    outputFile$titrationDate <- ifelse(nchar(inputFile$titrationTime[1])==3,
+                                     paste(titrationDate, "T0", substr(inputFile$titrationTime[1], 1, 1), ":", substr(inputFile$titrationTime[1], 2, 3), sep = ""),
+                                     ifelse(nchar(inputFile$titrationTime[1])==4 & !grepl(":", inputFile$titrationTime[1]), 
+                                            paste(titrationDate, "T", substr(inputFile$titrationTime[1], 1, 2), ":", substr(inputFile$titrationTime[1], 3, 4), sep = ""),
+                                            ifelse(nchar(inputFile$titrationTime[1])==4 & grepl(":", inputFile$titrationTime[1]),
+                                                   paste(titrationDate, "T0", inputFile$titrationTime[1], sep = ""),
+                                                   paste(titrationDate, "T", inputFile$titrationTime[1], sep = ""))))
+    
+
+    outputFile$startDate <- outputFile$collectDate
+    
+    #create parentSampleID and domainLabSampleID
+    outputFile$parentSampleID <- paste(inputFile$siteID[1], inputFile$stationID[1], gsub("-", "", collectDate), sep = ".")
+    outputFile$parentSampleFate <- 'active'
+    outputFile$parentSampleCode <- NA
+    outputFile$domainSampleID <- ifelse(inputFile$sampleType[1]=="ALK", paste(outputFile$parentSampleID, "ALK", sep = "."), paste(outputFile$parentSampleID, "ANC", sep = ".")) 
+    outputFile$domainSampleID <- ifelse(outputFile$replicate=="Yes", paste(outputFile$domainSampleID, "Rep2", sep = "."), outputFile$domainSampleID)
+    outputFile$domainSampleFate <- 'processed'
+    outputFile$domainSampleCode <- NA
+    
+    outputFile$titrationDataString <- data ###double check this might need to be in different format to match existing data
+    outputFile$initialSamplepH <- ifelse(inputFile$counterReading[1]==0, inputFile$pH[1], "")
+    
+    #add dataQF to be populated by warnings below
+    outputFile$dataQF <- NA
+    
+    #maybe also need blank uid column (I think not because it will be created by parser coming in)
+    outputFile$uid <- NA
+    
+    #don't restrict fields here - need to be able to allow older files to work in app. let ingest wb decide which fields to ingest
+    # #******THIS WILL NEED TO CHANGE IF INGEST FOR DOMAIN LAB EVER CHANGES**********************
+    # ingestFields <- c('uid', 'stationID', 'startDate', 'collectDate', 'titrationDate', 'parentSampleID', 'parentSampleFate', 'parentSampleCode', 'domainSampleID', 'domainSampleFate', 'domainSampleCode', 'titrationLocation', 'sampleType', 'pH4CheckValue', 'pH7CheckValue', 'pHMeterCalibration', 'initialSamplepH', 'initialSampleTemp', 'normality', 'sampleVolume', 'methodType', 'remarks', 'measuredBy', 'dataQF', 'titrationDataString', 'alkMeqPerL', 'alkMgPerL', 'ancMeqPerL', 'ancMgPerL')
+    #names(inputFile)
+    #ingestFields[!ingestFields%in%names(outputFile)]
+    #put columns in right order to make checking easier
+    # outputFile2 <- outputFile[c(ingestFields)]
+    
+
+    #Jim addition:
+    rep<-ifelse(outputFile$replicate=='Yes',TRUE,FALSE) #this is used in downloadHandler
+   
+    #If titration date > 72 hours from collection, add remark
+    outputFile$collectDateDate <- as.POSIXct(outputFile$collectDate, format='%Y-%m-%dT%H:%M')
+    outputFile$titrationDateDate <- as.POSIXct(outputFile$titrationDate, format='%Y-%m-%dT%H:%M')
+
+    if(difftime(outputFile$titrationDateDate, outputFile$collectDateDate, units = 'hours') > 72){
+      if(is.na(outputFile$remarks)){
+        outputFile$remarks <- 'sample titration completed >72 hours after collection'
+      }else{
+        sep <- ifelse(substr(outputFile$remarks, nchar(outputFile$remarks),nchar(outputFile$remarks)) == '.', ' ', '. ') #avoid double period
+        outputFile$remarks <- paste(outputFile$remarks,'sample titration completed >72 hours after collection', sep = sep)
       }
     }
+
+    outputFile <- outputFile %>% rename(pH4pH7Slope = pH4_pH7_slope, pH7pH10Slope = pH7_pH10_slope)
+    outputFile <- select(outputFile, -collectDateDate, -titrationDateDate) 
+    return(list(outputFile, inputFile, collectDate,rep)) #added rep
     
-    dbDisconnect(conn3)
-    print("Final column names:")
-    print(names(df3))
-    data.frame(df3)
-  })
+    #Result <- outputFile[1, 26:29]
+    #Result
+    
+    #outputFile_name <- paste(inputFile$siteID[1], inputFile$stationID[1], gsub("-", "",collectDate), "titrationResult.csv", sep="_")
+    #write.csv(outputFile, outputFile_name, na="", row.names = F)
+    # output$downloadData <- downloadHandler(
+    #   filename = function() { paste(inputFile$siteID[1], inputFile$stationID[1], gsub("-", "",collectDate), "titrationResult.csv", sep="_") },
+    #   content = function(file) {
+    #     write.csv(datasetInput(), file)
+
+  }) #end generate_output
   
-  # Display EVI plot
-  output$phenoPlot <- renderPlotly({
-    plot_ly(df_subset(), x = ~DOY, y = ~YR_2003,
-            type = 'scatter', mode = 'lines',name = "2003", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2004,
-                type = 'scatter', mode = 'lines',name = "2004", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2005,
-                type = 'scatter', mode = 'lines',name = "2005", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2006,
-                type = 'scatter', mode = 'lines',name = "2006", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2007,
-                type = 'scatter', mode = 'lines',name = "2007", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2008,
-                type = 'scatter', mode = 'lines',name = "2008", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2009,
-                type = 'scatter', mode = 'lines',name = "2009", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2010,
-                type = 'scatter', mode = 'lines',name = "2010", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2011,
-                type = 'scatter', mode = 'lines',name = "2011", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2012,
-                type = 'scatter', mode = 'lines',name = "2012", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2013,
-                type = 'scatter', mode = 'lines',name = "2013", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2014,
-                type = 'scatter', mode = 'lines',name = "2014", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2015,
-                type = 'scatter', mode = 'lines',name = "2015", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2016,
-                type = 'scatter', mode = 'lines',name = "2016", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2017,
-                type = 'scatter', mode = 'lines',name = "2017", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2018,
-                type = 'scatter', mode = 'lines',name = "2018", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2019,
-                type = 'scatter', mode = 'lines',name = "2019", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2020,
-                type = 'scatter', mode = 'lines',name = "2020", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2021,
-                type = 'scatter', mode = 'lines',name = "2021", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2022,
-                type = 'scatter', mode = 'lines',name = "2022", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2023,
-                type = 'scatter', mode = 'lines',name = "2023", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2024,
-                type = 'scatter', mode = 'lines',name = "2024", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~get(input$year),
-                type = 'scatter',  mode = 'lines+markers', marker=list(color='orange', symbol = 'square', size=6, line = list(
-                  color = 'black', width = 1)), name = "Highlighted Year", line = list(color = 'red', width = 2, dash = "line")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~MEAN,
-                type = 'scatter', mode = 'lines+markers', marker_symbol=5, marker=list(color='green', symbol = 'triangle-up', size=10, line = list(
-                  color = 'yellow', width = 1)), name = "MEAN", line = list(color='black', dash='line', width = 3)) %>%
-      add_trace(df_subset(), x=df_data_subset2()$EVIMIDPOINT,y=1, width=df_data_subset2()$EVIWIDTH,
-                type = 'bar', color=I('dark green'), name="Mean 22-year EVI Peak Greenness Window", opacity=0.2) %>%
-      add_trace(df_data_subset(), x=df_data_subset2()$ACTUAL_SURVEY_MID,y=1, width=df_data_subset2()$ACTUAL_SURVEY_WIDTH,
-                type = 'bar', color=I('orange'), name="AOP Survey Dates for Highlighted Year", opacity=0.5) %>%
-      layout(xaxis = list(
-        title = "DATE",
-        tickvals = month_breaks,
-        ticktext = month_labels,
-        tickangle = 45
-      ), yaxis = list(
-        title = "MODIS EVI", 
-        range = c(0, as.numeric(df_data_subset2()$YRANGE[1]))
-      ))
-  })
+  #Jim's mod:
+  #download file ----
+  output$downloadData <- downloadHandler(
+    # shiny::validate(need(input$input_file!='','Select a file'))
+
+    filename = function() {
+      if(generate_output()[[4]]){ #if replicate sample
+        filename<-paste(generate_output()[[2]]$siteID[1], generate_output()[[2]]$stationID[1], gsub("-", "", generate_output()[[3]]), generate_output()[[2]]$sampleType[1], "titrationResult","Rep2.csv", sep="_")
+      }else{
+        filename<-paste(generate_output()[[2]]$siteID[1], generate_output()[[2]]$stationID[1], gsub("-", "", generate_output()[[3]]), generate_output()[[2]]$sampleType[1], "titrationResult.csv", sep="_")
+      }
+      },
+    content = function(file) {
+      write.table(generate_output()[[1]], file, sep = ",", row.names = F)
+    },
+    contentType = "text/csv"
+  )
+
+  ###Jim addition####
+  #create new results table to replace original. Changes to new table:
+  #1. no wrapping so takes up less vertical space
+  #2. reordered columns moved sampleID, normality, type, method, titration values to front so easily visible. moved titrationDataString to end
+  #Create Table ----
+  output$results<-DT::renderDT({
+    if(debug==1){browser()}
+
+    data<-generate_output()[[1]]
+    # data<-out()
+    shiny::validate(need(!is.null(data),''))
+    #move titrationDataString to the last column
+    # data<-data[,c(1:24,26:29,25)] #original w/ just titration string moved to end
+ 
+    if(data$sampleType=='ALK'){
+      # col.order<-c(9,4,19,13,20:21,26:27,5,1:3,6:8,10:12,14:18,22:25,28:29) #alk values near front
+      if('fieldpH' %in% names(data)){ #new spreadsheet
+        data<-subset(data,select=c(sampleType,normality,sampleVolume,methodType,alkMeqPerL,alkMgPerL,fieldpH,initialSamplepH,pH4pH7Slope,pH7pH10Slope,pHMeterCalibration,initialSampleTemp,domainSampleCode,replicate,collectDate,titrationDate,measuredBy,remarks,titrationDataString))
+      }else{ #old spreadsheet
+        data<-subset(data,select=c(sampleType,normality,sampleVolume,methodType,alkMeqPerL,alkMgPerL,initialSamplepH,pH4CheckValue,pH7CheckValue,pHMeterCalibration,initialSampleTemp,domainSampleCode,replicate,collectDate,titrationDate,measuredBy,remarks,titrationDataString))
+      }
+    }else{ #ANC
+      if('fieldpH' %in% names(data)){ #new spreadsheet
+        data<-subset(data,select=c(sampleType,normality,sampleVolume,methodType,ancMeqPerL,ancMgPerL,fieldpH,initialSamplepH,pH4pH7Slope,pH7pH10Slope,pHMeterCalibration,initialSampleTemp,domainSampleCode,replicate,collectDate,titrationDate,measuredBy,remarks,titrationDataString))
+      }else{ #old spreadsheet
+        data<-subset(data,select=c(sampleType,normality,sampleVolume,methodType,ancMeqPerL,ancMgPerL,initialSamplepH,pH4CheckValue,pH7CheckValue,pHMeterCalibration,initialSampleTemp,domainSampleCode,replicate,collectDate,titrationDate,measuredBy,remarks,titrationDataString))
+      }
+    } 
+    # data<-data[,col.order] #reorder table using order set above
+    mytable<-datatable(data,
+                       rownames=FALSE,
+                       class='compact cell-border nowrap',
+                       options=list(dom='t',
+                                    ordering=FALSE,
+                                    scrollX=TRUE,
+                                    autoWidth=TRUE,
+                                    columnDefs=list(list(className='dt-center',targets='_all'))
+                       )
+                     )
+  },server=TRUE)
   
-  # Display phenocam image
-  output$phenoImage <- renderImage({
-    req(df_data_subset2()$PHENO_IMG)
+  #### validate data ----
+  #validate data file before downloading from portal
+  data.valid<-reactive({
+    if(debug==1){browser()}
+    data.file<-generate_output()[[1]]
+    # shiny::validate(need(nrow(data.file)>0,'Please select a file to upload'))
     
-    # Take just the first image path if multiple exist
-    image_path <- df_data_subset2()$PHENO_IMG[1]
+    #format collectDate
+    data.file$collectDate <- as.POSIXct(data.file$collectDate, format='%Y-%m-%dT%H:%M')
+    data.file$titrationDate <- as.POSIXct(data.file$titrationDate, format='%Y-%m-%dT%H:%M')
+    #get user selected input
+    # units.name<-names(unit.choices[unit.choices==input$units])
     
-    # Check if file exists
-    if(!file.exists(image_path)) {
-      warning(paste("Image file not found:", image_path))
-      # Return a default/placeholder image
-      return(list(
-        src = "www/images/placeholder.jpg",
-        contentType = "image/jpg",
-        width = "100%",
-        height = "auto",
-        deleteFile = FALSE
-      ))
+    #get site and sample type from file uploaded by user
+    site<-substr(data.file$stationID,1,4)
+    sampleType<-data.file$sampleType
+    # loc<-substr(data.file$domainSampleID,6,7)
+    
+    ##get just ALK or ANC (based on uploaded file) and selected units (user choice) and location (ss,c0,c1,c2,r0,r1)
+    sample.units<-paste0(tolower(sampleType),input$units)
+
+    #from file upload
+    data<-data.file[,c('collectDate','domainSampleID',grep(sample.units,names(data.file),value=TRUE))]
+    names(data)<-c('collectDate','domainSampleID','titration')
+    
+    #make sure sampleType (ALK or ANC) in filename matches what in the file
+    filename<-input$input_file$name
+    match.alk<-gregexpr("ALK|ANC",filename)
+    matchlength<-length(attr(match.alk[[1]],'match.length'))
+    if(site=='WALK'){ #WALK has 'ALK' in it so need second occurance (assuming site will be first in filename)
+      sampleType.file<-substr(filename,match.alk[[1]][2],match.alk[[1]][2]+2) 
+    }else{
+      sampleType.file<-substr(filename,match.alk[[1]][1],match.alk[[1]][1]+2)
+    }
+    type.match<-sampleType==sampleType.file
+    error<-FALSE #default error
+   
+    if(!type.match){
+      error<-TRUE
+      error.text<-tags$span('The sample types do not match.',tags$br(),
+                            'Sample type in file name =',sampleType.file,tags$br(),'Sample type in data =',sampleType)
     }
     
-    list(
-      src = image_path,
-      contentType = "image/jpg",
-      width = "100%",
-      height = "auto",
-      deleteFile = FALSE
+    #check if titration value is NA
+    if(is.na(data$titration)){
+      error <- TRUE
+      error.text <- tags$span('Your titration value is missing',tags$br(),tags$b('Do not upload your data'),
+                     tags$br(),'Check your data and make sure everything is correct. Is methodType missing or incorrect? Is there a zero in the first row of the counterReading column?')
+    }
+    #check that all necessary fields are filled in
+    missingFields<-data.frame(is.na(data.file[,c('stationID','measuredBy','titrationLocation','collectDate','titrationDate','sampleType','pHMeterCalibration','normality','initialSampleTemp','sampleVolume','methodType', 'replicate')]))
+    if(rowSums(missingFields)>0){
+      error <- TRUE
+      missingFieldNames<-names(missingFields)[unlist(missingFields)]
+      error.text <- tags$span('Your titration file is missing:',tags$tr(HTML(paste(missingFieldNames,collapse=", "))),tags$br(),'Please fix and upload file again')
+      # note on above line: tags$tr(HTML(paste(missingFieldNames,collapse=", "))) this code is needed if multiple elements in missingFieldNames. this gets them all to print out with a delimiter set by collapse
+    }
+    #check that titration date > collection date
+    if(data.file$collectDate > data.file$titrationDate){
+      error <- TRUE
+      error.text <- tags$span('The titration time is before the collection time')
+    }
+    
+    #check that titration date < 72 hours from collection
+    #this check is done in generate_output and the alert created in plot (along with warning about being outside of window).
+    #It is there because it download is still allowed for this and alerts will overwrite if both >72 hrs and outside window.
+
+    
+    #check if titration date is > 1 week (168 hrs) after collection time - don't allow upload
+    if(difftime(data.file$titrationDate, data.file$collectDate, units = 'hours') > 168){
+      error <- TRUE
+      error.text <- tags$span('The titration time is more than 1 week after collection. Titration no longer valid. Please create a ServiceNow INC')
+    }
+    
+    #allow download if no errors
+    if(!error){
+      # shinyjs::enable('downloadData')
+      return(TRUE) 
+    }else{
+     # if(error){
+      #send a sweet alert for the error
+      sendSweetAlert(
+        session=session,
+        title='Error',
+        text=error.text,
+        type='error',
+        html=TRUE,
+        closeOnClickOutside = FALSE,
+        width='40%'
+      )
+       #turn off download button if error
+       shinyjs::disable('downloadData')
+       return(FALSE) 
+       
+      }
+  })
+
+  #pull data from Portal ----
+  data.portal<-reactive({
+    if(debug==1){browser()}
+    shiny::validate(need(data.valid(),'Data file contains an error, please fix and upload it again')) #this required valid data to download from portal - don't delete this
+    
+    data.file<-generate_output()[[1]]
+    shiny::validate(need(nrow(data.file)>0,'Please select a file to upload'))
+    
+    #pull site and location from uploaded data
+    site<-substr(data.file$stationID,1,4)
+    loc<-substr(data.file$domainSampleID,6,7)
+    sample.date<-as.POSIXlt(data.file$startDate)
+    #Get data from NEON Data Portal
+    if(testmode==1){
+      domlab<-readRDS('TestDataPOSE.rds')
+      data<-read.csv('test data/POSE_ss_20201208_ALK_newFields.csv',header=TRUE)
+      # domlab<-readRDS('TestDataCRAM.rds')
+      # data<-read.csv('CRAM_c1_20201020_ALK_titrationResult.csv',header=TRUE)
+      
+      input<-data.frame(units=c('MeqPerL'))
+    }else{
+      startdate<-as.POSIXlt(Sys.Date())
+      startdate$year<-startdate$year-5 #subtract five years
+      #set NEON data product ID dpid - ground or surface water chem
+      if(grepl('w',loc)){ #if from a well
+        dpid<-'DP1.20092.001' #groundwater chem
+        datatable<-'gwc_domainLabData'
+        }else{
+          dpid<-"DP1.20093.001"
+          datatable<-'swc_domainLabData'
+        }
+        
+        data.neon<-loadByProduct(dpID=dpid,
+                                 site=site,
+                                 startdate=format(startdate,'%Y-%m-%d'), #5 years ago
+                                 enddate=format(sample.date,'%Y-%m-%d'), #today format(Sys.Date(),'%Y-%m')
+                                 check.size=FALSE,
+                                 tabl=datatable,
+                                 include.provisional = TRUE,
+                                 release = 'LATEST',
+                                 token=Sys.getenv("NEON_LATEST")
+                                )
+
+        list2env(data.neon,globalenv())
+        domlab<-get(datatable) #assigns datatable chosen above to domlab
+      }
+      domlab$loc<-tolower(substr(domlab$domainSampleID,6,7))
+    
+    return(domlab)
+  })#end reactive
+  
+  
+  #create plot ----
+  output$plot<-renderPlotly({
+    if(debug==1){browser()}
+    # shiny::validate(need(nrow(generate_output()[[1]]>0),''))
+    shiny::req(generate_output())
+    shiny::req(input$units)
+    shiny::validate(need(data.valid(),'Data file contains an error, please fix and upload it again')) #needed?
+    # shiny::req(out())
+    data.portal<-data.portal()
+    data.file<-generate_output()[[1]]
+    # data.file <- out()
+    
+    #format collectDate in data.portal
+    data.portal$collectDate<-as.Date(data.portal$collectDate)
+    data.file$collectDate<-as.Date(data.file$collectDate)
+    #get user selected input
+    units.name<-names(unit.choices[unit.choices==input$units])
+ 
+    #get site and sample type from file uploaded by user
+    site<-substr(data.file$stationID,1,4)
+    sampleType<-data.file$sampleType
+    loc<-substr(data.file$domainSampleID,6,7)
+    
+    ##get just ALK or ANC (based on uploaded file) and selected units (user choice) and location (ss,c0,c1,c2,r0,r1)
+    sample.units<-paste0(tolower(sampleType),input$units)
+    print(sample.units)
+
+    #portal
+    data.portal$loc[data.portal$loc %in% c('c0','c1')]<-'c0/c1'
+    data.portal<-data.portal[,c('collectDate','domainSampleID',grep(sample.units,names(data.portal),value=TRUE),'loc')]
+    names(data.portal)<-c('collectDate','domainSampleID','titration','location')
+    
+    #from file upload
+    data<-data.file[,c('collectDate','domainSampleID',grep(sample.units,names(data.file),value=TRUE))]
+    names(data)<-c('collectDate','domainSampleID','titration')
+    
+    # shiny::validate(
+    #   need(!is.na(data$titration),'Titration value missing. Check your data. Make sure there is a zero in the first row of the counterReading column'),
+    #   errorClass='NAvalue'
+    #   )
+    
+    #remove NA values before plotting
+    data.portal<-data.portal[!(is.na(data.portal$titration)),]
+    # data.portal<-data.portal[!(is.na(data.portal$alkMeqPerL)),]
+    
+    
+    #validate current data - is it within the threshold of the mean of past data?
+    thresh<-2
+    #use only data form current location
+    loc.adj<-ifelse(loc %in% c('c0','c1'),'c0/c1',loc) #need to adj loc (from data.file) so that it matches portal data 
+    data.loc<-data.portal[data.portal$loc==loc.adj,]
+    mean.portal<-mean(data.loc$titration)
+    titration.value<-data$titration
+    
+    #need to handle when wells are sampled for the first time or when well only sampled once before (sd won't work on 0 or 1 value)
+    #this may happen if a target well is dry or cannot be sampled for some other reason
+    if(nrow(data.loc)<1){
+      sd.portal <- 0 #no previous data. set to zero so there is no range
+      valcheck <- FALSE #bypass the check
+      upperlim<-0
+      lowerlim<-0
+    }else{
+      if(nrow(data.loc)<2){
+        sd.portal <- data.loc$titration*.1 #only 1 previous value so can't do sd. just take 10%
+      }else{
+        sd.portal<-sd(data.loc$titration)
+      }
+      #when 1 or more rows calc lims and do check
+      upperlim<-mean.portal+thresh*sd.portal
+      lowerlim<-mean.portal-thresh*sd.portal
+      valcheck<-titration.value>upperlim | titration.value<lowerlim
+    }
+
+    # valcheck<-ifelse(is.na(valcheck),FALSE,valcheck) #avoids warning on ln445 b/c valcheck is NA initially. could prob fix this with validation but I couldn't figure it out
+    # textval <- tags$span('Your titration value is outside the validation window (mean +/- 2SD).',tags$br(),'Check your data before uploading')
+
+    hr72check <- ifelse(grepl('>72 hours', data.file$remarks), TRUE, FALSE)
+      # hr72check <- TRUE
+      # text72 <- tags$span('Titration time is more than 72 hours after collection. Submit a ServiceNow INC.')
+    # }
+    # }else{
+    #   hr72check <- FALSE
+    # }
+    # textFinal <- ifelse(valcheck & hr72check, tagList(textval, text72),
+    #                     ifelse(valcheck & !hr72check, textval,
+    #                            ifelse(!valcheck & hr72check,text72,'no text')))
+
+    if(valcheck & hr72check){
+      text <- tags$span('Your titration value is outside the validation window (mean +/- 2 SD).',tags$br(),'Check your data before uploading', tags$br(), tags$br(),
+                        'The titration time is more than 72 hours after collection.', tags$b('Please create a ServiceNow INC'))
+    }else if(valcheck){
+      text <- tags$span('Your titration value is outside the validation window (mean +/- 2 SD).',tags$br(),'Check your data before uploading')
+    }else if(hr72check){
+      text <- tags$span('The titration time is more than 72 hours after collection.', tags$b('Please create a ServiceNow INC'))
+    }
+    # shiny::req(out())  
+   if(valcheck | hr72check){
+     # text <- paste(text, text72)
+    sendSweetAlert(
+      session=session,
+      title='Warning',
+      text=text,
+      type='warning',
+      html=TRUE,
+      closeOnClickOutside = FALSE,
+      width='40%'
     )
-  }, deleteFile = FALSE)
-  
-  # Display table
-  output$phenoTable <- renderTable({
-    df_data_subset()
-  }, bordered = TRUE, digits = 2)
-  
-  #Display map
-  output[["pheno_map"]] <- renderLeaflet({
-    req(df_data_subset2())
+   }#else{
+     shinyjs::enable('downloadData')
+   # }
     
-    print("Starting map render")
-    print("WQA_TIF path:")
-    print(df_data_subset2()$WQA_TIF)
-    
-    # Initialize map
-    map <- leaflet() %>% 
-      setView(lng = df_data_subset2()$LON[1], 
-              lat = df_data_subset2()$LAT[1], 
-              zoom = df_data_subset2()$ZOOM[1])
-    
-    # Add base layers
-    map <- map %>%
-      addProviderTiles(providers$Esri.WorldShadedRelief, group = "Shaded Relief") %>%
-      addProviderTiles(providers$Esri.WorldImagery, group = "Satellite Imagery")
-    
-    # Add NLCD layer
-    nlcd_active <- FALSE  # Flag to track if NLCD layer is added
-    nlcd_legend_url <- NULL  # Store legend URL
-    
-    tryCatch({
-      if(!is.null(df_data_subset2()$NLCDTYPE)) {
-        map <- map %>%
-          addWMSTiles(df_data_subset2()$NLCDTYPE[1], 
-                      layers = df_data_subset2()$NLCDLAYERNAME[1],
-                      group = "Land Cover (NLCD 2016)",
-                      options = WMSTileOptions(format = "image/png", transparent = TRUE))
-        
-        if(!is.null(df_data_subset2()$NLCDLEG)) {
-          nlcd_legend_url <- df_data_subset2()$NLCDLEG[1]
-          nlcd_active <- TRUE
-        }
-      }
-    }, error = function(e) {
-      warning(paste("Error adding WMS layers:", e$message))
-    })
-    
-    # Try to add cloud cover raster if file exists
-    tryCatch({
-      wqa_file <- df_data_subset2()$WQA_TIF[1]
-      print("Checking cloud cover file:")
-      print(wqa_file)
+    #hovertext
+    hover.text<-paste(data.portal$location,format(data.portal$collectDate,'%Y-%m-%d'),data.portal$titration,sep=', ')
+    ht<-paste(format(data$collectDate,'%Y-%m-%d'))
+    #create plot of portal data plus current data 
+      shiny::validate(need(nrow(data>0),'Please select a file to upload'))
+
+      mycolors<-c('LightGray','#1f77b4')
+      data.portal$location<-as.factor(data.portal$location)
       
-      if(!is.null(wqa_file) && file.exists(wqa_file)) {
-        # Get the first 5 characters of the filename to determine file type
-        file_basename <- basename(wqa_file)
-        file_prefix <- substr(file_basename, 1, 5)
-        
-        # Extract year more robustly
-        if(grepl("^c20[0-9]{2}", file_prefix)) {
-          year_num <- as.numeric(substr(file_prefix, 2, 5))
-          print(paste("Extracted year:", year_num))
-        } else {
-          # Default to classification format if pattern doesn't match
-          print("Could not extract year from filename, defaulting to RGB format")
-          year_num <- 2021
+      #add switch to determine order of levels and colors 
+      all.loc<-unique(data.portal$location)
+
+      if(grepl('w',loc)){
+        wells<-sort(unique(all.loc))
+        if(any(grepl(loc,wells))){
+          #if loc is in wells remove loc from wells so can add it to end below
+          w<-wells[-grep(loc,wells)]
+        }else{
+          #keep wells as is
+          w <- wells 
         }
+        mylevels <- c(as.character(rev(w)),loc) #add loc to end of wells
+        mycolors<-c(rep('LightGray',length(mylevels)-1),'#1f77b4')
         
-        if(year_num >= 2022) {
-          # For 2022+ files (classification format with values 0,1,2,3)
-          print("Loading classification raster (2022+)")
-          cloud_raster <- raster(wqa_file)
+      }else if(loc=='in'){
+        mylevels<-c('c2','c0/c1','ot','in')
+        mycolors<-c(rep('LightGray',3),'#1f77b4')
           
-          # Set 0 values to NA for transparency
-          cloud_raster[cloud_raster == 0] <- NA
-          
-          # Create a color palette for the three classes
-          cloud_pal <- colorFactor(
-            palette = c("green", "yellow", "red"),
-            levels = c(1, 2, 3),
-            na.color = "transparent"
-          )
-          
-          print("Adding classification raster to map")
-          map <- map %>%
-            addRasterImage(
-              cloud_raster,
-              colors = cloud_pal,
-              opacity = 0.7,
-              project = TRUE,
-              group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)"
-            )
-        } else {
-          # For pre-2022 files (RGB format)
-          print("Loading RGB raster stack (pre-2022)")
-          aopRGBactualYear <- stack(wqa_file)
-          
-          print("Adding RGB raster to map")
-          map <- map %>%
-            addRasterRGB(
-              aopRGBactualYear, 
-              r = 1, g = 2, b = 3,
-              opacity = 0.5,
-              group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)",
-              na.color = "transparent"
-            )
+      }else if(loc=='ot'){
+        mylevels<-c('c2','c0/c1','in','ot')
+        mycolors<-c(rep('LightGray',3),'#1f77b4')
+        }else{
+          mylevels<-switch(loc,
+                         'ss'=c('re','ss'),
+                         're'=c('ss','re'),
+                         'c0'=c('c2','c0/c1'),
+                         'c1'=c('c2','c0/c1'),
+                         'c2'=c('c0/c1','c2')
+                         )
         }
-        print("Cloud cover raster added to map")
-      } else {
-        warning(paste("Cloud cover TIF file not found:", wqa_file))
-      }
-    }, error = function(e) {
-      warning(paste("Error adding cloud cover raster:", e$message))
-    })
+      plot_ly(data=data.portal)%>%
+        add_trace(x=c(min(data.portal$collectDate),data$collectDate),y=c(lowerlim,lowerlim),
+                  type='scatter',
+                  mode='lines',
+                  showlegend=FALSE,
+                  colors=mycolors,
+                  line=list(color='rgba(0,0,0,0)'))%>%
+        add_trace(x=c(min(data.portal$collectDate),data$collectDate),y=c(upperlim,upperlim),
+                  type='scatter',
+                  mode='lines',
+                  fill='tonexty',
+                  fillcolor='rgba(31,119,180,0.1)',
+                  name=paste0('Validation Window<br>(', as.character(mylevels[length(mylevels)]),')'),
+                  line=list(color='rgba(0,0,0,0)'))%>% 
+        add_trace(data=data.portal,
+              x=~collectDate,
+              y=~titration,
+              type='scatter',
+              mode=mode(), #selected by user
+              color=factor(data.portal$location,levels=mylevels),
+              inherit = FALSE,
+              showlegend=TRUE,
+              hovertext=hover.text,
+              hoverinfo='text'
+              )%>%
+        add_trace(data=data,
+                  x=~collectDate,
+                  y=~titration,
+                  type='scatter',
+                  mode='markers',
+                  marker=list(color='red',size=8,symbol='circle'),
+                  inherit=FALSE,
+                  showlegend=TRUE,
+                  name = 'Current Bout',
+                  # hovertext=ht,
+                  hovertext=paste(data$collectDate,data$titration,'Current Bout',sep=', '),
+                  hoverinfo='text'
+                  # hoverinfo='x+y'
+        )%>%
+        layout(title=paste(site,sampleType,mylevels[length(mylevels)]),
+               yaxis=list(title=paste0(sampleType,' (',units.name,')')),
+               legend=list(traceorder='reversed'))
+  })#end renderplotly
+
+  #eventReactive for mode because otherwise plotly plot created first without mode with causes brief error to appear to user
+  mode<-eventReactive(input$mode,{
+    if(debug==1){browser()}
+    input$mode})
+  
+  #### create plot settings menu ####
+  output$settings<-renderUI({
+    if(debug==1){browser()}
+
+    shiny::validate(need(nrow(generate_output()[[1]]>0),''))
+    shiny::req(data.valid()) #keep this to prevent error alert from appearing twice
     
-    # Try to add shapefiles if they exist
-    tryCatch({
-      if(!is.null(df_data_subset2()$FB_SHP[1]) && file.exists(df_data_subset2()$FB_SHP[1])) {
-        fb_data <- st_read(df_data_subset2()$FB_SHP[1], quiet = TRUE)
-        map <- map %>%
-          addPolygons(data = fb_data,
-                      fill = FALSE,
-                      weight = 3,
-                      opacity = 1,
-                      color = 'orange',
-                      group = "AOP Priority 1 Flight Box")
-      }
-      
-      if(!is.null(df_data_subset2()$TOS_SHP[1]) && file.exists(df_data_subset2()$TOS_SHP[1])) {
-        tos_data <- st_read(df_data_subset2()$TOS_SHP[1], quiet = TRUE)
-        map <- map %>%
-          addPolygons(data = tos_data,
-                      fill = TRUE,
-                      weight = 1,
-                      opacity = 1,
-                      color = 'red',
-                      group = "TOS Boundary")
-      }
-    }, error = function(e) {
-      warning(paste("Error adding shapefiles:", e$message))
-    })
-    
-    # Try to add NEON Tower with Phenocam markers
-    tryCatch({
-      # Check if FS_SHP field exists and has a valid shapefile path
-      if("FS_SHP" %in% names(df_data_subset2()) && 
-         !is.null(df_data_subset2()$FS_SHP[1]) && 
-         !is.na(df_data_subset2()$FS_SHP[1]) && 
-         file.exists(df_data_subset2()$FS_SHP[1])) {
-        
-        print(paste("Reading NEON Tower shapefile:", df_data_subset2()$FS_SHP[1]))
-        tower_data <- st_read(df_data_subset2()$FS_SHP[1], quiet = TRUE)
-        
-        map <- map %>%
-          addMarkers(
-            data = tower_data,
-            popup = "NEON Tower with Phenocam",
-            group = "NEON Tower with Phenocam"
-          )
-        print("NEON Tower markers added to map")
-      } else {
-        # Fallback options from your original code
-        shapefile_cols <- grep("shp|SHP", names(df_data_subset2()), value = TRUE, ignore.case = TRUE)
-        
-        tower_field <- NULL
-        possible_fields <- c("FS_SHP", "fs_shp", "tower_shp", "TOWER_SHP", "phenocam_shp", "PHENOCAM_SHP")
-        
-        for(field in possible_fields) {
-          if(field %in% names(df_data_subset2())) {
-            tower_field <- field
-            print(paste("Found tower field:", tower_field))
-            break
-          }
-        }
-        
-        if(!is.null(tower_field) && !is.null(df_data_subset2()[[tower_field]][1]) && 
-           file.exists(df_data_subset2()[[tower_field]][1])) {
-          print(paste("Using shapefile:", df_data_subset2()[[tower_field]][1]))
-          map <- map %>%
-            addMarkers(
-              data = st_read(df_data_subset2()[[tower_field]][1], quiet = TRUE),
-              group = "NEON Tower with Phenocam"
-            )
-        } else if("tower_lat" %in% names(df_data_subset2()) && "tower_lon" %in% names(df_data_subset2())) {
-          print("Using tower_lat/tower_lon coordinates")
-          map <- map %>%
-            addMarkers(
-              lng = df_data_subset2()$tower_lon, 
-              lat = df_data_subset2()$tower_lat,
-              popup = "NEON Tower with Phenocam",
-              group = "NEON Tower with Phenocam"
-            )
-        } else {
-          warning("NEON Tower shapefile not found and coordinates not available.")
-        }
-      }
-    }, error = function(e) {
-      warning(paste("Error adding NEON Tower markers:", e$message))
-    })
-    
-    # Add layer controls
-    map <- map %>% 
-      addLayersControl(
-        baseGroups = c("Satellite Imagery", "Land Cover (NLCD 2016)", "Shaded Relief"),
-        overlayGroups = c("Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)", "AOP Priority 1 Flight Box", "TOS Boundary", "NEON Tower with Phenocam"),
-        options = layersControlOptions(
-          collapsed = FALSE,
-          autoZIndex = TRUE,
-          position = "topright"
-        )
-      ) %>%
-      addScaleBar(position = c("topleft"))
-    
-    # Hide the Cloud Cover layer
-    map <- map %>% hideGroup("Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)")
-    
-    # Create a custom image legend if NLCD is active
-    if(nlcd_active && !is.null(nlcd_legend_url)) {
-      # Create a proxy for the map to handle events
-      map <- map %>%
-        htmlwidgets::onRender(sprintf("
-        function(el, x) {
-          // Create legend control
-          var nlcdLegend = L.control({position: 'topright'});
-          
-          nlcdLegend.onAdd = function(map) {
-            var div = L.DomUtil.create('div', 'info legend');
-            div.style.backgroundColor = 'white';
-            div.style.padding = '8px';
-            div.style.border = '1px solid #ccc';
-            div.style.borderRadius = '5px';
-            div.style.marginTop = '10px';
-            div.style.maxWidth = '250px';
-            div.id = 'nlcd-legend';
-            
-            div.innerHTML = 
-              '<div style=\"text-align:center; margin-bottom:5px; padding-bottom:5px; border-bottom:1px solid #ddd;\">' +
-              '<span style=\"font-weight:bold; font-size:14px;\">National Land Cover Database</span><br>' +
-              '<span style=\"font-size:12px; color:#666;\">2016 Classification</span>' +
-              '</div>' +
-              '<img src=\"%s\" style=\"max-width:100%%;\">';
-            
-            return div;
-          };
-          
-          // Add legend to map initially if NLCD is the active baselayer
-          var isNLCDActive = false;
-          
-          // Check which layers are active at startup
-          this.eachLayer(function(layer) {
-            if (layer.options && layer.options.group === 'Land Cover (NLCD 2016)') {
-              isNLCDActive = true;
-            }
-          });
-          
-          var legendAdded = false;
-          if(isNLCDActive) {
-            nlcdLegend.addTo(this);
-            legendAdded = true;
-          }
-          
-          // Add event handler for layer changes
-          this.on('baselayerchange', function(e) {
-            if(e.name === 'Land Cover (NLCD 2016)') {
-              if(!legendAdded) {
-                nlcdLegend.addTo(this);
-                legendAdded = true;
-              }
-            } else {
-              if(legendAdded) {
-                this.removeControl(nlcdLegend);
-                legendAdded = false;
-              }
-            }
-          });
-        }
-      ", nlcd_legend_url))
-    }
-    
-    # Return the map
-    return(map)
+    dropdownButton(
+      tags$h3('Plot Settings'),
+      prettyRadioButtons(
+        inputId='units',
+        label='Select Units',
+        # choiceNames=c('mg/L','mEq/L'), #moved to global.r
+        # choiceValues = c('MgPerL','MeqPerL'),
+        choices=unit.choices,
+        selected = 'MgPerL', #default value
+        icon=icon('check'),
+        bigger=TRUE,
+        status='info',
+        animation = 'jelly'
+      ),
+      prettyRadioButtons(
+        inputId = 'mode',
+        label='Select Plot Type',
+        choiceNames=c('Lines+Markers','Lines','Markers'),
+        choiceValues=c('lines+markers','lines','markers'),
+        icon=icon('check'),
+        bigger=TRUE,
+        status='info',
+        animation='jelly'
+      ),
+      circle=TRUE,
+      status='primary',
+      icon=icon('gear'),
+      width='300px',
+      tooltip=tooltipOptions(title='Click to change settings')
+    )
   })
   
-}
+}#end server

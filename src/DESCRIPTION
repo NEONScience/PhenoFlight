@@ -1,20 +1,29 @@
-Package: phenoflight
-Title: PhenoFlight
+Package: shiny-swc-qaqc	
+Title: Domain Lab Titration App
 Version: 1.0.0
 Authors@R: c(
-  person("John", "Musinsky", , "jmusinsky@battelleecology.org",
+  person("Jim", "Coloso", , "jcoloso@battelleecology.org",
   role = c("aut", "cre"))
-  )
-Description: This Shiny App displays satellite and near surface phenology information at NEON sites coincident with AOP collections, as well as maps of AOP flight boxes and weather quality data.
+  ),
+  person("Caren", "Scott",
+		role = c("aut"),
+		email = "cscott@battelleecology.org"))
+Description: A shiny application that allows users to QC titration data from file upload and compare it against previous data from NEON Portal
 License: Private
-URL: https://github.com/NEONScience/phenoflight
-BugReports: https://github.com/NEONScience/phenoflight/issues
+URL: https://github.com/NEONScience/shiny-swc-qaqc
+BugReports: https://github.com/NEONScience/shiny-swc-qaqc/issues
 Imports:
-  DBI,
-  plotly,
-  raster,
-  sp,
-  sf,
-  leaflet
-
+  shinyjs,
+  plotly,  
+  DT,
+  shinycssloaders,
+  shinyWidgets,
+  neonUtilities
+AlreadyInstalled:
+  shiny
  
+  
+
+
+
+  
