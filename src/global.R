@@ -43,49 +43,49 @@ if(grepl("nonprod", db_host)){
   googleCloudStorageR::gcs_global_bucket("neon-aop-dashboards")
 }
 
-# Initial database query for site names
-conn <- dbConnect(
-  RPostgres::Postgres(),
-  dbname = 'phenoflight',
-  host = db_host,
-  port = '5432',
-  user = 'shiny_phenoflight',
-  password = db_pass
-)
-
-df <- dbGetQuery(conn,
-                 "SELECT mes.site_id, mes.veg_type, mes.veg_desc, mes.doy, 
-                  MAX(CASE WHEN mes.year = 2003 THEN mes.evi_value END) as yr_2003,
-                  MAX(CASE WHEN mes.year = 2004 THEN mes.evi_value END) as yr_2004,
-                  MAX(CASE WHEN mes.year = 2005 THEN mes.evi_value END) as yr_2005,
-                  MAX(CASE WHEN mes.year = 2006 THEN mes.evi_value END) as yr_2006,
-                  MAX(CASE WHEN mes.year = 2007 THEN mes.evi_value END) as yr_2007,
-                  MAX(CASE WHEN mes.year = 2008 THEN mes.evi_value END) as yr_2008,
-                  MAX(CASE WHEN mes.year = 2009 THEN mes.evi_value END) as yr_2009,
-                  MAX(CASE WHEN mes.year = 2010 THEN mes.evi_value END) as yr_2010,
-                  MAX(CASE WHEN mes.year = 2011 THEN mes.evi_value END) as yr_2011,
-                  MAX(CASE WHEN mes.year = 2012 THEN mes.evi_value END) as yr_2012,
-                  MAX(CASE WHEN mes.year = 2013 THEN mes.evi_value END) as yr_2013,
-                  MAX(CASE WHEN mes.year = 2014 THEN mes.evi_value END) as yr_2014,
-                  MAX(CASE WHEN mes.year = 2015 THEN mes.evi_value END) as yr_2015,
-                  MAX(CASE WHEN mes.year = 2016 THEN mes.evi_value END) as yr_2016,
-                  MAX(CASE WHEN mes.year = 2017 THEN mes.evi_value END) as yr_2017,
-                  MAX(CASE WHEN mes.year = 2018 THEN mes.evi_value END) as yr_2018,
-                  MAX(CASE WHEN mes.year = 2019 THEN mes.evi_value END) as yr_2019,
-                  MAX(CASE WHEN mes.year = 2020 THEN mes.evi_value END) as yr_2020,
-                  MAX(CASE WHEN mes.year = 2021 THEN mes.evi_value END) as yr_2021,
-                  MAX(CASE WHEN mes.year = 2022 THEN mes.evi_value END) as yr_2022,
-                  MAX(CASE WHEN mes.year = 2023 THEN mes.evi_value END) as yr_2023,
-                  MAX(CASE WHEN mes.year = 2024 THEN mes.evi_value END) as yr_2024
-                  FROM modis_evi_slopderiv_long mes 
-                  JOIN site_info si
-                  ON si.site_id = mes.site
-                  GROUP BY mes.site_id, mes.veg_type, mes.veg_desc, mes.doy")
-# dbDisconnect(conn)
-#close database connection when app closes
-shiny::onStop(function() {
-  DBI::dbDisconnect(conn)
-})
+# # Initial database query for site names
+# conn <- dbConnect(
+#   RPostgres::Postgres(),
+#   dbname = 'phenoflight',
+#   host = db_host,
+#   port = '5432',
+#   user = 'shiny_phenoflight',
+#   password = db_pass
+# )
+# 
+# df <- dbGetQuery(conn,
+#                  "SELECT mes.site_id, mes.veg_type, mes.veg_desc, mes.doy, 
+#                   MAX(CASE WHEN mes.year = 2003 THEN mes.evi_value END) as yr_2003,
+#                   MAX(CASE WHEN mes.year = 2004 THEN mes.evi_value END) as yr_2004,
+#                   MAX(CASE WHEN mes.year = 2005 THEN mes.evi_value END) as yr_2005,
+#                   MAX(CASE WHEN mes.year = 2006 THEN mes.evi_value END) as yr_2006,
+#                   MAX(CASE WHEN mes.year = 2007 THEN mes.evi_value END) as yr_2007,
+#                   MAX(CASE WHEN mes.year = 2008 THEN mes.evi_value END) as yr_2008,
+#                   MAX(CASE WHEN mes.year = 2009 THEN mes.evi_value END) as yr_2009,
+#                   MAX(CASE WHEN mes.year = 2010 THEN mes.evi_value END) as yr_2010,
+#                   MAX(CASE WHEN mes.year = 2011 THEN mes.evi_value END) as yr_2011,
+#                   MAX(CASE WHEN mes.year = 2012 THEN mes.evi_value END) as yr_2012,
+#                   MAX(CASE WHEN mes.year = 2013 THEN mes.evi_value END) as yr_2013,
+#                   MAX(CASE WHEN mes.year = 2014 THEN mes.evi_value END) as yr_2014,
+#                   MAX(CASE WHEN mes.year = 2015 THEN mes.evi_value END) as yr_2015,
+#                   MAX(CASE WHEN mes.year = 2016 THEN mes.evi_value END) as yr_2016,
+#                   MAX(CASE WHEN mes.year = 2017 THEN mes.evi_value END) as yr_2017,
+#                   MAX(CASE WHEN mes.year = 2018 THEN mes.evi_value END) as yr_2018,
+#                   MAX(CASE WHEN mes.year = 2019 THEN mes.evi_value END) as yr_2019,
+#                   MAX(CASE WHEN mes.year = 2020 THEN mes.evi_value END) as yr_2020,
+#                   MAX(CASE WHEN mes.year = 2021 THEN mes.evi_value END) as yr_2021,
+#                   MAX(CASE WHEN mes.year = 2022 THEN mes.evi_value END) as yr_2022,
+#                   MAX(CASE WHEN mes.year = 2023 THEN mes.evi_value END) as yr_2023,
+#                   MAX(CASE WHEN mes.year = 2024 THEN mes.evi_value END) as yr_2024
+#                   FROM modis_evi_slopderiv_long mes 
+#                   JOIN site_info si
+#                   ON si.site_id = mes.site
+#                   GROUP BY mes.site_id, mes.veg_type, mes.veg_desc, mes.doy")
+# # dbDisconnect(conn)
+# #close database connection when app closes
+# shiny::onStop(function() {
+#   DBI::dbDisconnect(conn)
+# })
 
 # Create the site names list for selection input
 site.names <- sort(as.vector(unique(df$site_id)))
