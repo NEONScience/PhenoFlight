@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgdal-dev \
     libgeos-dev \
     gdal-bin \
-    libubunits2-dev \
+    libudunits2-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
