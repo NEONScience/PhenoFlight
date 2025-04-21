@@ -407,7 +407,6 @@ server <-function(input, output, session) {
   #Display map ----
   output[["pheno_map"]] <- renderLeaflet({
     req(df_data_subset2())
-browser()
     print("Starting map render")
     print("WQA_TIF path:")
     print(df_data_subset2()$WQA_TIF)
@@ -523,8 +522,6 @@ browser()
       warning(paste("Error adding cloud cover raster:", e$message))
     })
     
-browser() 
-
     #download shapefile from GCS ----
     FB_SHP.path <- df_data_subset2()$FB_SHP[1]
     FB_SHP.temp <- file.path(tempdir(), basename(FB_SHP.path))  
