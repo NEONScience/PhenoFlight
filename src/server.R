@@ -70,7 +70,6 @@ server <-function(input, output, session) {
     df1 <- dbGetQuery(conn, glue("
     SELECT 
       mes.site_id, 
-      si.domain_site, 
       mes.veg_type, 
       mes.veg_desc, 
       mes.doy,
@@ -292,6 +291,7 @@ server <-function(input, output, session) {
   
   # Display EVI plot
   output$phenoPlot <- renderPlotly({
+# browser()
     plot_ly(df_subset(), x = ~DOY, y = ~YR_2003,
             type = 'scatter', mode = 'lines',name = "2003", line = list(width = 1, dash = "dash")) %>%
       add_trace(df_subset(), x = ~DOY, y = ~YR_2004,
