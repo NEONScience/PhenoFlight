@@ -212,7 +212,7 @@ server <-function(input, output, session) {
       df3$fs_shp <- sapply(df3$fs_shp, function(path) transformFilePath(path, "shapefile"))
       df3$wqa_tif <- sapply(df3$wqa_tif, function(path) transformFilePath(path, "geotiff"))
       df3$pheno_img <- sapply(df3$pheno_img, function(path) transformFilePath(path, "phenocam"))
-      
+# browser()      
       df3 <- df3 %>% rename(
         NLCD_SHP = nlcd_shp, 
         FB_SHP = fb_shp, 
@@ -362,10 +362,19 @@ server <-function(input, output, session) {
     req(df_data_subset2()$PHENO_IMG)
     
     # Take just the first image path if multiple exist
-    image_path <- df_data_subset2()$PHENO_IMG[1]
-    
+    image_path <- sub('www/','',df_data_subset2()$PHENO_IMG[1])
+    image_name <- basename(image_path)
+    #download from GCS
+    temp.image <- googleCloudStorageR::gcs_get_object(
+      object_name = image_path,
+      # bucket = "neon-nonprod-aop-dashboards",
+      overwrite = TRUE,
+      saveToDisk = file.path(tempdir(),image_name)
+      # parse_json = FALSE
+    )
+browser()    
     # Check if file exists
-    if(!file.exists(image_path)) {
+    if(!file.exists(file.path(tempdir(), image_name))) {
       warning(paste("Image file not found:", image_path))
       # Return a default/placeholder image
       return(list(
@@ -378,7 +387,7 @@ server <-function(input, output, session) {
     }
     
     list(
-      src = image_path,
+      src = file.path(tempdir(),image_name),
       contentType = "image/jpg",
       width = "100%",
       height = "auto",
