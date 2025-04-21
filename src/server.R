@@ -18,11 +18,11 @@ server <-function(input, output, session) {
     
     # Map to new directory structure based on file type
     if(file_type == "phenocam") {
-      return(file.path("www/phenocam", filename))
+      return(file.path("phenocam", filename))
     } else if(file_type == "geotiff" || file_type == "tif") {
-      return(file.path("data/rasters", filename))
+      return(file.path("rasters", filename))
     } else if(file_type == "shapefile" || file_type == "geojson") {
-      return(file.path("data/shapefiles", filename))
+      return(file.path("shapefiles", filename))
     }
     
     # Return original if no mapping found
@@ -56,7 +56,9 @@ server <-function(input, output, session) {
     return(NA)
   }
   
+  #df_subset reactive ----
   df_subset <- reactive({
+  
     # conn1 <- dbConnect(
     #   RPostgres::Postgres(),
     #   dbname = db,
@@ -117,6 +119,7 @@ server <-function(input, output, session) {
   })
   
   # Create data frame for table under plot
+  #df_data_subset reactive ----
   df_data_subset <- reactive({
     # conn2 <- dbConnect(
     #   RPostgres::Postgres(),
@@ -171,6 +174,7 @@ server <-function(input, output, session) {
     df2
   })
   
+  #df_data_subset2 reactive ----
   df_data_subset2 <- reactive({
     # conn3 <- dbConnect(
     #   RPostgres::Postgres(),
@@ -212,7 +216,7 @@ server <-function(input, output, session) {
       df3$fs_shp <- sapply(df3$fs_shp, function(path) transformFilePath(path, "shapefile"))
       df3$wqa_tif <- sapply(df3$wqa_tif, function(path) transformFilePath(path, "geotiff"))
       df3$pheno_img <- sapply(df3$pheno_img, function(path) transformFilePath(path, "phenocam"))
-# browser()      
+      
       df3 <- df3 %>% rename(
         NLCD_SHP = nlcd_shp, 
         FB_SHP = fb_shp, 
@@ -282,7 +286,7 @@ server <-function(input, output, session) {
         )
       }
     }
-    
+   
     # dbDisconnect(conn3)
     print("Final column names:")
     print(names(df3))
@@ -291,7 +295,7 @@ server <-function(input, output, session) {
   
   # Display EVI plot
   output$phenoPlot <- renderPlotly({
-# browser()
+
     plot_ly(df_subset(), x = ~DOY, y = ~YR_2003,
             type = 'scatter', mode = 'lines',name = "2003", line = list(width = 1, dash = "dash")) %>%
       add_trace(df_subset(), x = ~DOY, y = ~YR_2004,
@@ -362,17 +366,17 @@ server <-function(input, output, session) {
     req(df_data_subset2()$PHENO_IMG)
     
     # Take just the first image path if multiple exist
-    image_path <- sub('www/','',df_data_subset2()$PHENO_IMG[1])
+    # image_path <- sub('www/','',df_data_subset2()$PHENO_IMG[1])
+    image_path <- df_data_subset2()$PHENO_IMG[1]
+    
     image_name <- basename(image_path)
-    #download from GCS
+    #download phenocam from GCS ----
     temp.image <- googleCloudStorageR::gcs_get_object(
       object_name = image_path,
-      # bucket = "neon-nonprod-aop-dashboards",
       overwrite = TRUE,
       saveToDisk = file.path(tempdir(),image_name)
-      # parse_json = FALSE
     )
-browser()    
+   
     # Check if file exists
     if(!file.exists(file.path(tempdir(), image_name))) {
       warning(paste("Image file not found:", image_path))
@@ -395,15 +399,15 @@ browser()
     )
   }, deleteFile = FALSE)
   
-  # Display table
+  # Display table ----
   output$phenoTable <- renderTable({
     df_data_subset()
   }, bordered = TRUE, digits = 2)
   
-  #Display map
+  #Display map ----
   output[["pheno_map"]] <- renderLeaflet({
     req(df_data_subset2())
-    
+browser()
     print("Starting map render")
     print("WQA_TIF path:")
     print(df_data_subset2()$WQA_TIF)
@@ -443,10 +447,21 @@ browser()
     # Try to add cloud cover raster if file exists
     tryCatch({
       wqa_file <- df_data_subset2()$WQA_TIF[1]
+      
+      #download raster from gcs ----
+      # image_path <- df_data_subset2()$WQA_TIF[1]
+      image_name <- basename(wqa_file)
+      temp.raster <-googleCloudStorageR::gcs_get_object(
+        object_name = wqa_file,
+        overwrite = TRUE,
+        saveToDisk = file.path(tempdir(), image_name)
+      )
+      wqa_temp_file <- file.path(tempdir(), image_name)
+      
       print("Checking cloud cover file:")
       print(wqa_file)
       
-      if(!is.null(wqa_file) && file.exists(wqa_file)) {
+      if(!is.null(wqa_file) && file.exists(wqa_temp_file)) {
         # Get the first 5 characters of the filename to determine file type
         file_basename <- basename(wqa_file)
         file_prefix <- substr(file_basename, 1, 5)
@@ -464,7 +479,7 @@ browser()
         if(year_num >= 2022) {
           # For 2022+ files (classification format with values 0,1,2,3)
           print("Loading classification raster (2022+)")
-          cloud_raster <- raster(wqa_file)
+          cloud_raster <- raster(wqa_temp_file)
           
           # Set 0 values to NA for transparency
           cloud_raster[cloud_raster == 0] <- NA
@@ -488,7 +503,7 @@ browser()
         } else {
           # For pre-2022 files (RGB format)
           print("Loading RGB raster stack (pre-2022)")
-          aopRGBactualYear <- stack(wqa_file)
+          aopRGBactualYear <- stack(wqa_temp_file)
           
           print("Adding RGB raster to map")
           map <- map %>%
@@ -508,10 +523,40 @@ browser()
       warning(paste("Error adding cloud cover raster:", e$message))
     })
     
+browser() 
+
+    #download shapefile from GCS ----
+    FB_SHP.path <- df_data_subset2()$FB_SHP[1]
+    FB_SHP.temp <- file.path(tempdir(), basename(FB_SHP.path))  
+    temp.FB_SHP <-googleCloudStorageR::gcs_get_object(
+      object_name = FB_SHP.path,
+      overwrite = TRUE,
+      saveToDisk = FB_SHP.temp
+    )
+    
+    #download tos shapefile from GCS
+    TOS_SHP.path <- df_data_subset2()$TOS_SHP[1]
+    TOS_SHP.temp <- file.path(tempdir(), basename(TOS_SHP.path))  
+    temp.TOS_SHP <-googleCloudStorageR::gcs_get_object(
+      object_name = TOS_SHP.path,
+      overwrite = TRUE,
+      saveToDisk = TOS_SHP.temp
+    )
+    
+    #download fs shapefile from GCS
+    FS_SHP.path <- df_data_subset2()$FS_SHP[1]
+    FS_SHP.temp <- file.path(tempdir(), basename(FS_SHP.path))  
+    temp.FS_SHP <-googleCloudStorageR::gcs_get_object(
+      object_name = FS_SHP.path,
+      overwrite = TRUE,
+      saveToDisk = FS_SHP.temp
+    )
+    
     # Try to add shapefiles if they exist
     tryCatch({
-      if(!is.null(df_data_subset2()$FB_SHP[1]) && file.exists(df_data_subset2()$FB_SHP[1])) {
-        fb_data <- st_read(df_data_subset2()$FB_SHP[1], quiet = TRUE)
+      if(!is.null(FB_SHP.path) && file.exists(FB_SHP.temp)) {
+        
+        fb_data <- st_read(FB_SHP.temp, quiet = TRUE)
         map <- map %>%
           addPolygons(data = fb_data,
                       fill = FALSE,
@@ -521,8 +566,8 @@ browser()
                       group = "AOP Priority 1 Flight Box")
       }
       
-      if(!is.null(df_data_subset2()$TOS_SHP[1]) && file.exists(df_data_subset2()$TOS_SHP[1])) {
-        tos_data <- st_read(df_data_subset2()$TOS_SHP[1], quiet = TRUE)
+      if(!is.null(TOS_SHP.path) && file.exists(TOS_SHP.temp)) {
+        tos_data <- st_read(TOS_SHP.temp, quiet = TRUE)
         map <- map %>%
           addPolygons(data = tos_data,
                       fill = TRUE,
@@ -541,10 +586,10 @@ browser()
       if("FS_SHP" %in% names(df_data_subset2()) && 
          !is.null(df_data_subset2()$FS_SHP[1]) && 
          !is.na(df_data_subset2()$FS_SHP[1]) && 
-         file.exists(df_data_subset2()$FS_SHP[1])) {
+         file.exists(FS_SHP.temp)) {
         
         print(paste("Reading NEON Tower shapefile:", df_data_subset2()$FS_SHP[1]))
-        tower_data <- st_read(df_data_subset2()$FS_SHP[1], quiet = TRUE)
+        tower_data <- st_read(FS_SHP.temp, quiet = TRUE)
         
         map <- map %>%
           addMarkers(
