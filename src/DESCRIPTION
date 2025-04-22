@@ -14,7 +14,8 @@ Imports:
   leaflet,
   plotly,
   raster,
-  sf
+  sf,
+  leafem
 AlreadyInstalled:
   DBI,
   dplyr,
