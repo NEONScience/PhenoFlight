@@ -16,13 +16,13 @@ server <-function(input, output, session) {
     # Extract just the filename
     filename <- basename(path)
     
-    # Map to new directory structure based on file type
+    # Map to new directory structure based on file type - this needs to match structure in GCS bucket
     if(file_type == "phenocam") {
-      return(file.path("phenocam", filename))
+      return(file.path("phenoflight/phenocam", filename))
     } else if(file_type == "geotiff" || file_type == "tif") {
-      return(file.path("rasters", filename))
+      return(file.path("phenoflight/rasters", filename))
     } else if(file_type == "shapefile" || file_type == "geojson") {
-      return(file.path("shapefiles", filename))
+      return(file.path("phenoflight/shapefiles", filename))
     }
     
     # Return original if no mapping found
@@ -531,7 +531,7 @@ server <-function(input, output, session) {
       saveToDisk = FB_SHP.temp
     )
     
-    #download tos shapefile from GCS
+    #download tos shapefile from GCS ----
     TOS_SHP.path <- df_data_subset2()$TOS_SHP[1]
     TOS_SHP.temp <- file.path(tempdir(), basename(TOS_SHP.path))  
     temp.TOS_SHP <-googleCloudStorageR::gcs_get_object(
@@ -540,7 +540,7 @@ server <-function(input, output, session) {
       saveToDisk = TOS_SHP.temp
     )
     
-    #download fs shapefile from GCS
+    #download fs shapefile from GCS ----
     FS_SHP.path <- df_data_subset2()$FS_SHP[1]
     FS_SHP.temp <- file.path(tempdir(), basename(FS_SHP.path))  
     temp.FS_SHP <-googleCloudStorageR::gcs_get_object(
