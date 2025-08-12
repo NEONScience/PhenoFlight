@@ -35,6 +35,7 @@ shinyServer(function(input, output, session) {
                          lidar_sensor = sensor.input
                          )
   })
+  
   #stacked bar by sensor ----
   output$classification_stack_by_sensor <- plotly::renderPlotly({
     df <- lidarClass
@@ -47,6 +48,7 @@ shinyServer(function(input, output, session) {
                                         payload = payload.input
                                         )
   })
+  
   #stacked bar by site ----
   output$classification_stack_by_site <- plotly::renderPlotly({
     df <- lidarClass
@@ -60,7 +62,7 @@ shinyServer(function(input, output, session) {
                                       )
   })
   
-  
+  #lidar returns
   output$lidar_returns_bar <- plotly::renderPlotly({
     df <- lidarClass
     year.input <- ifelse(input$class_year == 'All', NA, input$class_year)

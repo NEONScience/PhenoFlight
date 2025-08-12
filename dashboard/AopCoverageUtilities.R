@@ -109,11 +109,11 @@ plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visi
     
     plotly::ggplotly(p)
     
-    if (!is.na(outFile)) {
-      ggsave(paste0(outFile, '_', mode, '.png'), p, width = 12, height = 8, dpi = 300)
-    } else {
-      print(p)
-    }
+    # if (!is.na(outFile)) {
+    #   ggsave(paste0(outFile, '_', mode, '.png'), p, width = 12, height = 8, dpi = 300)
+    # } else {
+    #   print(p)
+    # }
   # }
 }
 plot_validity_contribution_relative_area <- function(df, by = 'Site', mode = 'DSM', year = NA, visit = NA, payload = NA, outFile = NA) {
@@ -160,11 +160,11 @@ plot_validity_contribution_relative_area <- function(df, by = 'Site', mode = 'DS
   
   plotly::ggplotly(p)
   
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 12, height = 7, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 12, height = 7, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 # ---- Plotting and Utility Functions ----
 
@@ -193,11 +193,11 @@ plot_classification_stack_by_sensor <- function(df, year = NA, payload = NA, sit
   
   plotly::ggplotly(p)
   
-  if (!is.na(save_path)) {
-    ggsave(save_path, p, width = 12, height = 7, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(save_path)) {
+  #   ggsave(save_path, p, width = 12, height = 7, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # Classification stack by site
@@ -214,6 +214,9 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
   grouped_percent[class_cols] <- sweep(grouped_percent[class_cols], 1, total, '/') * 100
   grouped_percent <- grouped_percent[order(-grouped_percent$Ground), ]
   grouped_long <- tidyr::pivot_longer(grouped_percent, cols = all_of(class_cols), names_to = 'Class', values_to = 'Percent')
+  # Order Site factor by decreasing Ground percent
+  grouped_long$Site <- factor(grouped_long$Site, levels = grouped_percent$Site)
+  grouped_long$Class <- factor(grouped_long$Class, levels = rev(c('Ground','Vegetation','Unclassified','Building','Noise')))
   p <- ggplot(grouped_long, aes(x = Site, y = Percent, fill = Class)) +
     geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 1) +
     scale_fill_manual(values = c(Ground = color.ground, Vegetation = color.veg, Unclassified = color.unclass, Building = color.build, Noise = color.noise)) +
@@ -224,12 +227,12 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
     scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
   
   plotly::ggplotly(p)
-  
-  if (!is.na(save_path)) {
-    ggsave(save_path, p, width = 14, height = 8, dpi = 300)
-  } else {
-    print(p)
-  }
+  # 
+  # if (!is.na(save_path)) {
+  #   ggsave(save_path, p, width = 14, height = 8, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # Weather by site (stacked bar)
@@ -239,6 +242,10 @@ plot_weather_by_site <- function(df, output_file = NA) {
   weather <- df %>% group_by(Site) %>% summarise(across(starts_with('Weather'), mean, na.rm = TRUE))
   weather <- weather[order(-weather$WeatherGreen), ]
   weather_long <- tidyr::pivot_longer(weather, cols = starts_with('Weather'), names_to = 'Weather', values_to = 'Percent')
+  # Order Site factor by decreasing WeatherGreen
+  weather_long$Site <- factor(weather_long$Site, levels = weather$Site)
+  weather_long$Weather <- factor(weather_long$Weather, levels = rev(c('WeatherGreen', 'WeatherYellow', 'WeatherRed')))
+
   p <- ggplot(weather_long, aes(x = Site, y = Percent, fill = Weather)) +
     geom_bar(stat = 'identity', position = 'stack') +
     scale_fill_manual(values = c(WeatherGreen = color.green, WeatherYellow = color.yellow, WeatherRed = color.red)) +
@@ -246,11 +253,11 @@ plot_weather_by_site <- function(df, output_file = NA) {
     theme_classic() +
     theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
     scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
-  if (!is.na(output_file)) {
-    ggsave(output_file, p, width = 14, height = 6, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(output_file)) {
+  #   ggsave(output_file, p, width = 14, height = 6, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # LiDAR returns bar plot
@@ -283,11 +290,11 @@ plot_lidar_returns_bar <- function(df, year = NA, site = NA, payload = NA, lidar
   
   plotly::ggplotly(p)
   
-  if (!is.na(output_file)) {
-    ggsave(output_file, p, width = 10, height = 5, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(output_file)) {
+  #   ggsave(output_file, p, width = 10, height = 5, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # LiDAR class pie chart
@@ -309,21 +316,21 @@ plot_lidar_class_pie <- function(df, year = NA, site = NA, payload = NA, lidar_s
   }
   base_colors <- c(Vegetation = color.veg, Ground = color.ground, Unclassified = color.unclass, Building = color.build, Noise = color.noise)
   df_pie <- data.frame(Class = names(class_sums), Count = as.numeric(class_sums))
-  p <- ggplot(df_pie, aes(x = '', y = Count, fill = Class)) +
+  ggplot(df_pie, aes(x = '', y = Count, fill = Class)) +
     geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 1) +
     coord_polar('y', start = 0) +
     scale_fill_manual(values = base_colors[names(class_sums)]) +
     theme_void() +
     labs(title = 'Lidar Classification Distribution') +
-    theme(plot.title = element_text(hjust = 0.5))
+    theme(plot.title = element_text(hjust = 0.5, size = 18))
 
   # plotly::ggplotly(p) #doesn't work with pie chart - just leave as ggplot
   
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 7, height = 7, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 7, height = 7, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # Summarize validity extremes (min/max by site and sensor)
@@ -381,7 +388,7 @@ plot_validity_contributors_pie <- function(df, mode = 'DSM', year = NA, site = N
   if (nrow(filtered_df) == 0) { 
     message('No data available after applying filters.')
     blankplot <- ggplot() +
-      theme_void() +
+      theme_void() +      
       annotate("text", x = 0.5, y = 0.5, label = "No data for this site. Choose a site from the plot above.", size = 6, hjust = 0.5, vjust = 0.5)
     
     return(blankplot) 
@@ -400,17 +407,18 @@ plot_validity_contributors_pie <- function(df, mode = 'DSM', year = NA, site = N
     'VerticalUncertainty' = '#bcbddc',
     'HorizontalUncertainty' = '#a1d99b'
   )
-  p <- ggplot(df_pie, aes(x = '', y = Count, fill = Contributor)) +
+  ggplot(df_pie, aes(x = '', y = Count, fill = Contributor)) +
     geom_bar(stat = 'identity', width = 1, color = 'black') +
     coord_polar('y', start = 0) +
     scale_fill_manual(values = color_map) +
     theme_void() +
+    theme(plot.title = element_text(hjust = 0.5, size = 18)) +
     labs(title = paste0('Limiting Factors for Data Validity (', mode, ')'))
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 7, height = 7, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 7, height = 7, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 # Stacked bar of validity contributors by group
@@ -454,11 +462,11 @@ plot_validity_contributors_stacked_bar <- function(df, by = 'Site', mode = 'DSM'
   
   plotly::ggplotly(p)
   
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 12, height = 7, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 12, height = 7, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 
 }
 
@@ -554,11 +562,11 @@ plot_product_coverage <- function(df, year = NA, site = NA, visit = NA, products
   
   plotly::ggplotly(p)
   
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 9, height = 5, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 9, height = 5, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 
@@ -590,11 +598,11 @@ plot_multiple_filters <- function(df, filter_column, filter_values, products = N
     geom_bar(stat = 'identity', position = 'dodge', alpha = 1) +
     labs(y = if (as_percent) 'Percent Area Covered (%)' else 'Area Covered (m²)', x = filter_column, title = paste('Product Coverage by', filter_column)) +
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 10, height = 6, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 10, height = 6, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
 
 #' Plot either percentages or total areas (km²) for the selected Site, Year, and Visit combination.
@@ -730,9 +738,9 @@ plot_simple_validity_bar <- function(df, group_by = 'Site', mode = 'DSM', year =
   
   plotly::ggplotly(p)
   
-  if (!is.na(outFile)) {
-    ggsave(outFile, p, width = 10, height = 6, dpi = 300)
-  } else {
-    print(p)
-  }
+  # if (!is.na(outFile)) {
+  #   ggsave(outFile, p, width = 10, height = 6, dpi = 300)
+  # } else {
+  #   print(p)
+  # }
 }
