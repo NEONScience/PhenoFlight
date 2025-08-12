@@ -275,10 +275,11 @@ plot_lidar_returns_bar <- function(df, year = NA, site = NA, payload = NA, lidar
   df_plot$Return <- factor(df_plot$Return, levels = c('FirstReturn', 'SecondReturn', 'ThirdReturn', 'FourthReturn', 'FifthReturn', 'SixthReturn', 'SeventhReturn', 'EighthReturn'))
   p <- ggplot(df_plot, aes(x = Return, y = Percent)) +
     geom_bar(stat = 'identity', fill = color.blue, color = 'black', alpha = 1, width = 0.7) +
-    geom_text(aes(label = Count), vjust = -0.5, size = 3) +
+    geom_text(aes(label = scales::comma(Count), y = Percent + 3), vjust = 0, size = 3) +
     labs(title = 'LiDAR Return Distribution (as % of total)', y = 'Percent of Total Returns', x = 'Return Number') +
     ylim(0, 100) +
-    theme_classic()
+    theme_classic() +
+    scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
   
   plotly::ggplotly(p)
   
