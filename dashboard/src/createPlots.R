@@ -1,3 +1,19 @@
+##############################################################################################
+#' @title development script to get Python plot functions working in R
+
+#' @author
+#' Jim Coloso \email{jcoloso@battelleecology.org} \cr
+
+#' @description Running the plotting functions from AopCoverageUtilities.R. Testing them in R
+#' after converting from Python.
+
+#' @return 
+
+# changelog and author contributions / copyrights
+# Jim Coloso (2025-08-12)
+# original creation
+##############################################################################################
+
 # Required libraries
 library(dplyr)
 library(ggplot2)

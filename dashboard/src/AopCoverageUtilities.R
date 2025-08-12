@@ -1,7 +1,19 @@
-# AopCoverageUtilities.R
-# Converted from Python to R
-# Author: Converted by GitHub Copilot
-# Date: 2025-08-12
+##############################################################################################
+#' @title AopCoverageUtilities
+
+#' @author
+#' Tristan Goulden \email{tgoulden@battelleecology.org} \cr
+#' Jim Coloso \email{jcoloso@battelleecology.org} \cr
+
+#' @description Various functions for plotting AOP QAQC data. Converted from AopCoverageUtilities.py 
+#' Python script written by Tristan Goulden. For use in the AOP QAQC Dashboard
+
+#' @return 
+
+# changelog and author contributions / copyrights
+# Jim Coloso (2025-08-12)
+# original R creation, converted from existing Python script
+##############################################################################################
 
 # Required libraries
 library(dplyr)

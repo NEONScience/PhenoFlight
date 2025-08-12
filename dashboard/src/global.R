@@ -1,10 +1,24 @@
-# global.R
+##############################################################################################
+#' @title global file for AOP QAQC Dashboard
+
+#' @author
+#' Jim Coloso \email{jcoloso@battelleecology.org} \cr
+
+#' @description 
+
+#' @return 
+
+# changelog and author contributions / copyrights
+# Jim Coloso (2025-08-12)
+# original creation
+##############################################################################################
+
 library(shiny)
 library(dplyr)
 library(ggplot2)
-library(parallel)
+# library(parallel)
 library(data.table)
-library(lidR)
+# library(lidR)
 library(tidyr)
 library(gridExtra)
 library(googleCloudStorageR)

@@ -1,0 +1,23 @@
+Package: AOP QAQC Dashboard
+Title: AOP QAQC Dashboard
+Version: 1.0.0
+Authors@R: c(
+  person("Jim", "Coloso", , "jcoloso@battelleecology.org",
+  role = c("aut", "cre"))
+  )
+Description: This Shiny App displays AOP QAQC plots
+License: Private
+URL: https://github.com/NEONScience/phenoflight
+BugReports: https://github.com/NEONScience/phenoflight/issues
+Imports:
+  googleCloudStorageR,
+  gridExtra,
+  plotly
+AlreadyInstalled:
+  data.table,
+  dplyr,
+  gargle,
+  ggplot2
+  shiny,
+  tidyr
+  

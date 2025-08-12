@@ -1,4 +1,18 @@
-# server.R
+##############################################################################################
+#' @title server for AOP QAQC Dashboard
+
+#' @author
+#' Jim Coloso \email{jcoloso@battelleecology.org} \cr
+
+#' @description 
+
+#' @return 
+
+# changelog and author contributions / copyrights
+# Jim Coloso (2025-08-12)
+# original creation
+##############################################################################################
+
 library(shiny)
 
 blank_no_data_plot <- function() {
