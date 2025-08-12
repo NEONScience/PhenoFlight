@@ -173,11 +173,15 @@ plot_classification_stack_by_sensor <- function(df, year = NA, payload = NA, sit
   grouped_percent <- grouped_percent[order(-grouped_percent$Ground), ]
   grouped_long <- tidyr::pivot_longer(grouped_percent, cols = all_of(class_cols), names_to = 'Class', values_to = 'Percent')
   p <- ggplot(grouped_long, aes(x = LidarSensor, y = Percent, fill = Class)) +
-    geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 0.7) +
+    geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 1) +
     scale_fill_manual(values = c(Ground = '#8B4513', Vegetation = 'green', Unclassified = 'black', Building = 'gray', Noise = 'gold')) +
     labs(y = 'Percent (%)', title = 'LiDAR Classification Percentages by Sensor (sorted by Ground)') +
     # theme(axis.text.x = element_text(angle = 90, hjust = 1), legend.title = element_text(text = 'Classifications'))
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
+  
+  plotly::ggplotly(p)
   
   if (!is.na(save_path)) {
     ggsave(save_path, p, width = 12, height = 7, dpi = 300)
@@ -205,7 +209,11 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
     scale_fill_manual(values = c(Ground = '#8B4513', Vegetation = 'green', Unclassified = 'black', Building = 'gray', Noise = 'gold')) +
     labs(y = 'Percent (%)', title = 'LiDAR Classification Percentages by Site (sorted by Ground)') +
     # theme(axis.text.x = element_text(angle = 90, hjust = 1), legend.title = element_text(text = 'Classifications'))
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
+  
+  plotly::ggplotly(p)
   
   if (!is.na(save_path)) {
     ggsave(save_path, p, width = 14, height = 8, dpi = 300)
@@ -216,6 +224,7 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
 
 # Weather by site (stacked bar)
 plot_weather_by_site <- function(df, output_file = NA) {
+browser()
   required_cols <- c('Site', 'WeatherGreen', 'WeatherYellow', 'WeatherRed')
   if (!all(required_cols %in% colnames(df))) stop('Missing required columns')
   weather <- df %>% group_by(Site) %>% summarise(across(starts_with('Weather'), mean, na.rm = TRUE))
@@ -225,7 +234,9 @@ plot_weather_by_site <- function(df, output_file = NA) {
     geom_bar(stat = 'identity', position = 'stack') +
     scale_fill_manual(values = c(WeatherGreen = 'darkgreen', WeatherYellow = 'gold', WeatherRed = 'red')) +
     labs(y = 'Weather Percentage (%)', x = 'Site', title = 'Weather Conditions by Site') +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    ylim(0,100)
   if (!is.na(output_file)) {
     ggsave(output_file, p, width = 14, height = 6, dpi = 300)
   } else {
@@ -254,6 +265,9 @@ plot_lidar_returns_bar <- function(df, year = NA, site = NA, payload = NA, lidar
     labs(title = 'LiDAR Return Distribution (as % of total)', y = 'Percent of Total Returns', x = 'Return Number') +
     ylim(0, 100) +
     theme_minimal()
+  
+  plotly::ggplotly(p)
+  
   if (!is.na(output_file)) {
     ggsave(output_file, p, width = 10, height = 5, dpi = 300)
   } else {
@@ -281,11 +295,15 @@ plot_lidar_class_pie <- function(df, year = NA, site = NA, payload = NA, lidar_s
   base_colors <- c(Vegetation = '#228B22', Ground = '#8B4513', Unclassified = '#000000', Building = '#A9A9A9', Noise = '#FFD700', 'Building and Noise' = '#BEBEBE')
   df_pie <- data.frame(Class = names(class_sums), Count = as.numeric(class_sums))
   p <- ggplot(df_pie, aes(x = '', y = Count, fill = Class)) +
-    geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 0.75) +
+    geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 1) +
     coord_polar('y', start = 0) +
     scale_fill_manual(values = base_colors[names(class_sums)]) +
     theme_void() +
-    labs(title = 'Lidar Classification Distribution')
+    labs(title = 'Lidar Classification Distribution') +
+    theme(plot.title = element_text(hjust = 0.5))
+
+  # plotly::ggplotly(p) #doesn't work with pie chart - just leave as ggplot
+  
   if (!is.na(outFile)) {
     ggsave(outFile, p, width = 7, height = 7, dpi = 300)
   } else {

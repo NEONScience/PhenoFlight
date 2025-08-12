@@ -9,13 +9,15 @@ blank_no_data_plot <- function() {
 
 shinyServer(function(input, output, session) {
   # Spectrometer tab ----
-  output$weather_by_site <- renderPlot({
+  output$weather_by_site <- plotly::renderPlotly({
     df <- specCoverge
     # filter data based on user inputs. this function doesn't have arguments for year, site so filter data instead
     if (input$spec_year != "All") df <- df[df$Year == input$spec_year, ]
     if (input$spec_site != "All") df <- df[df$Site == input$spec_site, ]
     if (input$spec_visit != "All") df <- df[df$Visit == input$spec_visit, ]
-    plot_weather_by_site(df)
+    plot <- plot_weather_by_site(df)
+    ggplotly(plot)
+    # browser()
   })
 
   # Lidar Classification tab ----
@@ -34,7 +36,7 @@ shinyServer(function(input, output, session) {
                          )
   })
   #stacked bar by sensor ----
-  output$classification_stack_by_sensor <- renderPlot({
+  output$classification_stack_by_sensor <- plotly::renderPlotly({
     df <- lidarClass
     year.input <- ifelse(input$class_year == 'All', NA, input$class_year)
     site.input <- ifelse(input$class_site == 'All', NA, input$class_site)
@@ -46,7 +48,7 @@ shinyServer(function(input, output, session) {
                                         )
   })
   #stacked bar by site ----
-  output$classification_stack_by_site <- renderPlot({
+  output$classification_stack_by_site <- plotly::renderPlotly({
     df <- lidarClass
     year.input <- ifelse(input$class_year == 'All', NA, input$class_year)
     payload.input <- ifelse(input$class_payload == 'All', NA, input$class_payload)
@@ -59,7 +61,7 @@ shinyServer(function(input, output, session) {
   })
   
   
-  output$lidar_returns_bar <- renderPlot({
+  output$lidar_returns_bar <- plotly::renderPlotly({
     df <- lidarClass
     year.input <- ifelse(input$class_year == 'All', NA, input$class_year)
     site.input <- ifelse(input$class_site == 'All', NA, input$class_site)

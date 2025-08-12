@@ -9,6 +9,7 @@ library(tidyr)
 library(gridExtra)
 library(googleCloudStorageR)
 library(gargle)
+library(plotly)
 
 #connect to GCS
 message('connect to GCS')
@@ -52,3 +53,10 @@ spec_visits <- sort(unique(specCoverge$Visit))
 
 # Source plotting functions 
 source('AopCoverageUtilities.R')
+
+#colors
+color.veg <- '#228B22'
+color.ground <- '#8B4513'
+color.unclass <- '#000000'
+color.build <- '#A9A9A9'
+color.noise <- '#FFD700'
