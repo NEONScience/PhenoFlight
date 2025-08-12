@@ -44,13 +44,13 @@ shinyUI(
             selectInput("comp_mode", "Mode", choices = c("DSM", "NonDSM"))
           ),
           mainPanel(
-            plotOutput("validity_contribution_relative_area", width = '80vw'),
+            plotly::plotlyOutput("validity_contribution_relative_area", width = '80vw'),
             plotOutput("validity_contributors_pie", width = '80vw'),
-            plotOutput("validity_contributors_stacked_bar", width = '80vw'),
-            plotOutput("validity_stacked_bar_single_axis", width = '80vw'),
-            plotOutput("product_coverage", width = '80vw'),
-            plotOutput("product_coverage_validity", width = '80vw'),
-            plotOutput("simple_validity_bar", width = '80vw')
+            plotly::plotlyOutput("validity_contributors_stacked_bar", width = '80vw'),
+            plotly::plotlyOutput("validity_stacked_bar_single_axis", width = '80vw'),
+            plotly::plotlyOutput("product_coverage", width = '80vw'),
+            plotly::plotlyOutput("product_coverage_validity", width = '80vw'),
+            plotly::plotlyOutput("simple_validity_bar", width = '80vw')
           )
         )
       )

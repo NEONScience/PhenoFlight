@@ -103,7 +103,12 @@ plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visi
       geom_bar(stat = 'identity', position = 'stack', color = 'black') +
       scale_fill_viridis_d() +
       labs(title = paste0('Validity by ', group_by, ' (', mode, ')'), x = group_by, y = 'Normalized Validity') +
-      theme(axis.text.x = element_text(angle = 90, hjust = 1))
+      theme_classic() +
+      theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+      scale_y_continuous(limits = c(0, 1), expand = c(0, 0))
+    
+    plotly::ggplotly(p)
+    
     if (!is.na(outFile)) {
       ggsave(paste0(outFile, '_', mode, '.png'), p, width = 12, height = 8, dpi = 300)
     } else {
@@ -149,7 +154,12 @@ plot_validity_contribution_relative_area <- function(df, by = 'Site', mode = 'DS
     geom_bar(stat = 'identity', position = 'stack', color = 'black') +
     scale_fill_manual(values = color_map) +
     labs(y = 'Relative Area-Weighted Contribution', x = by, title = paste0('Validity Metric Contribution by ', by, ' (Normalized by Area, ', mode, ' mode)')) +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    scale_y_continuous(limits = c(0, NA), expand = c(0, 0))
+  
+  plotly::ggplotly(p)
+  
   if (!is.na(outFile)) {
     ggsave(outFile, p, width = 12, height = 7, dpi = 300)
   } else {
@@ -174,7 +184,7 @@ plot_classification_stack_by_sensor <- function(df, year = NA, payload = NA, sit
   grouped_long <- tidyr::pivot_longer(grouped_percent, cols = all_of(class_cols), names_to = 'Class', values_to = 'Percent')
   p <- ggplot(grouped_long, aes(x = LidarSensor, y = Percent, fill = Class)) +
     geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 1) +
-    scale_fill_manual(values = c(Ground = '#8B4513', Vegetation = 'green', Unclassified = 'black', Building = 'gray', Noise = 'gold')) +
+    scale_fill_manual(values = c(Ground = color.ground, Vegetation = color.veg, Unclassified = color.unclass, Building = color.build, Noise = color.noise)) +
     labs(y = 'Percent (%)', title = 'LiDAR Classification Percentages by Sensor (sorted by Ground)') +
     # theme(axis.text.x = element_text(angle = 90, hjust = 1), legend.title = element_text(text = 'Classifications'))
     theme_classic() +
@@ -205,11 +215,11 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
   grouped_percent <- grouped_percent[order(-grouped_percent$Ground), ]
   grouped_long <- tidyr::pivot_longer(grouped_percent, cols = all_of(class_cols), names_to = 'Class', values_to = 'Percent')
   p <- ggplot(grouped_long, aes(x = Site, y = Percent, fill = Class)) +
-    geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 0.7) +
-    scale_fill_manual(values = c(Ground = '#8B4513', Vegetation = 'green', Unclassified = 'black', Building = 'gray', Noise = 'gold')) +
+    geom_bar(stat = 'identity', position = 'stack', color = 'black', alpha = 1) +
+    scale_fill_manual(values = c(Ground = color.ground, Vegetation = color.veg, Unclassified = color.unclass, Building = color.build, Noise = color.noise)) +
     labs(y = 'Percent (%)', title = 'LiDAR Classification Percentages by Site (sorted by Ground)') +
     # theme(axis.text.x = element_text(angle = 90, hjust = 1), legend.title = element_text(text = 'Classifications'))
-    theme_minimal() +
+    theme_classic() +
     theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
     scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
   
@@ -224,7 +234,6 @@ plot_classification_stack_by_site <- function(df, year = NA, payload = NA, lidar
 
 # Weather by site (stacked bar)
 plot_weather_by_site <- function(df, output_file = NA) {
-browser()
   required_cols <- c('Site', 'WeatherGreen', 'WeatherYellow', 'WeatherRed')
   if (!all(required_cols %in% colnames(df))) stop('Missing required columns')
   weather <- df %>% group_by(Site) %>% summarise(across(starts_with('Weather'), mean, na.rm = TRUE))
@@ -232,11 +241,11 @@ browser()
   weather_long <- tidyr::pivot_longer(weather, cols = starts_with('Weather'), names_to = 'Weather', values_to = 'Percent')
   p <- ggplot(weather_long, aes(x = Site, y = Percent, fill = Weather)) +
     geom_bar(stat = 'identity', position = 'stack') +
-    scale_fill_manual(values = c(WeatherGreen = 'darkgreen', WeatherYellow = 'gold', WeatherRed = 'red')) +
+    scale_fill_manual(values = c(WeatherGreen = color.green, WeatherYellow = color.yellow, WeatherRed = color.red)) +
     labs(y = 'Weather Percentage (%)', x = 'Site', title = 'Weather Conditions by Site') +
-    theme_minimal() +
+    theme_classic() +
     theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
-    ylim(0,100)
+    scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
   if (!is.na(output_file)) {
     ggsave(output_file, p, width = 14, height = 6, dpi = 300)
   } else {
@@ -258,13 +267,18 @@ plot_lidar_returns_bar <- function(df, year = NA, site = NA, payload = NA, lidar
   total_returns <- sum(return_sums)
   if (total_returns == 0) { message('No returns found in the filtered data.'); return() }
   return_percents <- return_sums / total_returns * 100
-  df_plot <- data.frame(Return = names(return_percents), Percent = as.numeric(return_percents), Count = as.numeric(return_sums))
+
+  df_plot <- data.frame(Return = names(return_percents), 
+                        Percent = as.numeric(return_percents), 
+                        Count = as.numeric(return_sums))
+  # Ensure correct order on x-axis
+  df_plot$Return <- factor(df_plot$Return, levels = c('FirstReturn', 'SecondReturn', 'ThirdReturn', 'FourthReturn', 'FifthReturn', 'SixthReturn', 'SeventhReturn', 'EighthReturn'))
   p <- ggplot(df_plot, aes(x = Return, y = Percent)) +
-    geom_bar(stat = 'identity', fill = 'skyblue', color = 'steelblue', alpha = 0.7, width = 0.7) +
+    geom_bar(stat = 'identity', fill = color.blue, color = 'black', alpha = 1, width = 0.7) +
     geom_text(aes(label = Count), vjust = -0.5, size = 3) +
     labs(title = 'LiDAR Return Distribution (as % of total)', y = 'Percent of Total Returns', x = 'Return Number') +
     ylim(0, 100) +
-    theme_minimal()
+    theme_classic()
   
   plotly::ggplotly(p)
   
@@ -292,7 +306,7 @@ plot_lidar_class_pie <- function(df, year = NA, site = NA, payload = NA, lidar_s
     class_sums <- class_sums[setdiff(names(class_sums), c('Building', 'Noise'))]
     class_sums['Building and Noise'] <- building_noise_total
   }
-  base_colors <- c(Vegetation = '#228B22', Ground = '#8B4513', Unclassified = '#000000', Building = '#A9A9A9', Noise = '#FFD700', 'Building and Noise' = '#BEBEBE')
+  base_colors <- c(Vegetation = color.veg, Ground = color.ground, Unclassified = color.unclass, Building = color.build, Noise = color.noise)
   df_pie <- data.frame(Class = names(class_sums), Count = as.numeric(class_sums))
   p <- ggplot(df_pie, aes(x = '', y = Count, fill = Class)) +
     geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 1) +
@@ -433,7 +447,12 @@ plot_validity_contributors_stacked_bar <- function(df, by = 'Site', mode = 'DSM'
     geom_bar(stat = 'identity', position = 'stack', color = 'black') +
     scale_fill_manual(values = color_map) +
     labs(y = 'Percent of Sites', x = by, title = paste0('Validity Contributors by ', by, ' (', mode, ' mode)')) +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
+  
+  plotly::ggplotly(p)
+  
   if (!is.na(outFile)) {
     ggsave(outFile, p, width = 12, height = 7, dpi = 300)
   } else {
@@ -514,19 +533,26 @@ plot_product_coverage <- function(df, year = NA, site = NA, visit = NA, products
     data_to_plot <- area_sum
     ylabel <- 'Area Covered (m²)'
   }
-  muted_blue <- '#1f78b4'
-  darker_red <- '#b22222'
-  colors <- if (as_percent) ifelse(data_to_plot < 80, darker_red, muted_blue) else muted_blue
+  # muted_blue <- '#1f78b4'
+  # darker_red <- '#b22222'
+  colors <- if (as_percent) ifelse(data_to_plot < 80, color.below80, color.above80) else color.above80
   df_plot <- data.frame(Product = names(data_to_plot), Value = as.numeric(data_to_plot))
   p <- ggplot(df_plot, aes(x = Product, y = Value, fill = Product)) +
-    geom_bar(stat = 'identity', color = 'black', alpha = 0.7) +
+    geom_bar(stat = 'identity', color = 'black', alpha = 1) +
     scale_fill_manual(values = rep(colors, length.out = length(data_to_plot))) +
     labs(y = ylabel, x = 'Product', title = paste(plottitle, title)) +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1),
-          legend.position = 'none')
-  if (as_percent && max(data_to_plot) <= 100) {
-    p <- p + ylim(0, 100)
-  }
+    theme_classic() +
+    theme(
+      # axis.text.x = element_text(angle = 45, hjust = 1),
+      legend.position = 'none') +
+    if (as_percent) {
+      scale_y_continuous(limits = c(0, 100), expand = c(0, 0))
+    } else {
+      scale_y_continuous(expand = expansion(mult = c(0, 0.05)))
+    }
+  
+  plotly::ggplotly(p)
+  
   if (!is.na(outFile)) {
     ggsave(outFile, p, width = 9, height = 5, dpi = 300)
   } else {
@@ -560,7 +586,7 @@ plot_multiple_filters <- function(df, filter_column, filter_values, products = N
   df_plot[[filter_column]] <- rownames(df_plot)
   df_long <- tidyr::pivot_longer(df_plot, cols = products, names_to = 'Product', values_to = 'Value')
   p <- ggplot(df_long, aes_string(x = filter_column, y = 'Value', fill = 'Product')) +
-    geom_bar(stat = 'identity', position = 'dodge', alpha = 0.7) +
+    geom_bar(stat = 'identity', position = 'dodge', alpha = 1) +
     labs(y = if (as_percent) 'Percent Area Covered (%)' else 'Area Covered (m²)', x = filter_column, title = paste('Product Coverage by', filter_column)) +
     theme(axis.text.x = element_text(angle = 45, hjust = 1))
   if (!is.na(outFile)) {
@@ -634,13 +660,13 @@ plot_aggregated_percentages <- function(df, site = NA, year = NA, visit = NA, ou
   }
   df_bar <- data.frame(Label = labels, Value = bar_values)
   p1 <- ggplot(df_bar, aes(x = Label, y = Value, fill = Label)) +
-    geom_bar(stat = 'identity', color = 'black', alpha = 0.7) +
+    geom_bar(stat = 'identity', color = 'black', alpha = 1) +
     scale_fill_manual(values = colors) +
     labs(y = ylabel, x = '', title = paste('Site:', ifelse(is.na(site), 'All Sites', site), 'Year:', ifelse(is.na(year), 'All Years', year), 'Visit:', ifelse(is.na(visit), 'All Visits', visit))) +
     theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
   df_pie <- df_bar
   p2 <- ggplot(df_pie, aes(x = '', y = Value, fill = Label)) +
-    geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 0.7) +
+    geom_bar(stat = 'identity', width = 1, color = 'black', alpha = 1) +
     coord_polar('y', start = 0) +
     scale_fill_manual(values = colors) +
     theme_void() +
@@ -695,9 +721,14 @@ plot_simple_validity_bar <- function(df, group_by = 'Site', mode = 'DSM', year =
   colnames(summary)[1] <- group_by
   # Plot
   p <- ggplot(summary, aes_string(x = group_by, y = 'OverallValidity')) +
-    geom_bar(stat = 'identity', fill = 'skyblue', color = 'black') +
+    geom_bar(stat = 'identity', fill = color.blue, color = 'black') +
     labs(y = 'Average Validity (lower is better)', x = group_by, title = paste('Overall Validity by', group_by, '(', mode, ')')) +
-    theme(axis.text.x = element_text(angle = 90, hjust = 1))
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+    scale_y_continuous(limits = c(0, 1), expand = c(0, 0))
+  
+  plotly::ggplotly(p)
+  
   if (!is.na(outFile)) {
     ggsave(outFile, p, width = 10, height = 6, dpi = 300)
   } else {

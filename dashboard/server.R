@@ -77,7 +77,7 @@ shinyServer(function(input, output, session) {
 
   # Lidar Completeness tab ----
   #relative area by site ----
-  output$validity_contribution_relative_area <- renderPlot({
+  output$validity_contribution_relative_area <- plotly::renderPlotly({
     df <- lidarCoverage
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
     visit.input <- ifelse(input$comp_visit == 'All', NA, input$comp_visit)
@@ -109,7 +109,7 @@ shinyServer(function(input, output, session) {
   })
   
   #validity by site ----
-  output$validity_contributors_stacked_bar <- renderPlot({
+  output$validity_contributors_stacked_bar <- plotly::renderPlotly({
     df <- lidarCoverage
 
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
@@ -127,7 +127,7 @@ shinyServer(function(input, output, session) {
   })
   
   #validity by site
-  output$validity_stacked_bar_single_axis <- renderPlot({
+  output$validity_stacked_bar_single_axis <- plotly::renderPlotly({
     df <- lidarCoverage
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
     site.input <- ifelse(input$comp_site == 'All', NA, input$comp_site)
@@ -148,7 +148,7 @@ shinyServer(function(input, output, session) {
   
   
   #completeness percent
-  output$product_coverage <- renderPlot({
+  output$product_coverage <- plotly::renderPlotly({
     df <- lidarCoverage
 
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
@@ -156,7 +156,6 @@ shinyServer(function(input, output, session) {
     visit.input <- ifelse(input$comp_visit == 'All', NA, input$comp_visit)
     payload.input <- ifelse(input$comp_payload == 'All', NA, input$comp_payload)
     sensor.input <- ifelse(input$comp_sensor == 'All', NA, input$comp_sensor)
-    
     
     plot_product_coverage(df, 
                           year = year.input,
@@ -169,7 +168,7 @@ shinyServer(function(input, output, session) {
   })
   
   #validity percent
-  output$product_coverage_validity <- renderPlot({
+  output$product_coverage_validity <- plotly::renderPlotly({
     df <- lidarCoverage
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
     site.input <- ifelse(input$comp_site == 'All', NA, input$comp_site)
@@ -187,7 +186,7 @@ shinyServer(function(input, output, session) {
   })
   
   #validity by site 
-  output$simple_validity_bar <- renderPlot({
+  output$simple_validity_bar <- plotly::renderPlotly({
     df <- lidarCoverage
     year.input <- ifelse(input$comp_year == 'All', NA, input$comp_year)
     site.input <- ifelse(input$comp_site == 'All', NA, input$comp_site)
