@@ -7,11 +7,37 @@ library(data.table)
 library(lidR)
 library(tidyr)
 library(gridExtra)
+library(googleCloudStorageR)
+library(gargle)
 
-# Load data
-lidarCoverage <- read.csv('AopDataQuality_lidarCoverageValidity.csv', header = TRUE)
-lidarClass <- read.csv('AopDataQuality_lidarPointClassification.csv', header = TRUE)
-specCoverge <- read.csv('AopDataQuality_spectrometerCoverageValidity.csv', header = TRUE)
+#connect to GCS
+message('connect to GCS')
+my_token <- gargle::token_fetch(scope='https://www.googleapis.com/auth/cloud-platform')
+googleCloudStorageR::gcs_auth(token = my_token)
+message('connection successful')
+
+HOST <- Sys.getenv('HOST')
+# HOST <- 'nonprod' #local testing
+message(paste('HOST =',HOST))
+if(grepl('nonprod', HOST)){
+  googleCloudStorageR::gcs_global_bucket("neon-nonprod-aop-dashboards")
+  bucketPath <- 'AopDataQuality'
+}else{
+  #source GCS creds, PostgreSQL DB creds, and fulcrum token ----
+  googleCloudStorageR::gcs_global_bucket("neon-aop-dashboards")
+  bucketPath <- 'AopDataQuality'
+}
+
+# Load local data
+# lidarCoverage <- read.csv('AopDataQuality_lidarCoverageValidity.csv', header = TRUE)
+# lidarClass <- read.csv('AopDataQuality_lidarPointClassification.csv', header = TRUE)
+# specCoverge <- read.csv('AopDataQuality_spectrometerCoverageValidity.csv', header = TRUE)
+
+#load data from GCS ----
+message( 'Getting data from gcs')
+lidarCoverage <- googleCloudStorageR::gcs_get_object(object_name = file.path(bucketPath,'lidarCoverageValidity.csv'))
+lidarClass <- googleCloudStorageR::gcs_get_object(object_name = file.path(bucketPath,'lidarPointClassification.csv'))
+specCoverge <- googleCloudStorageR::gcs_get_object(object_name = file.path(bucketPath,'spectrometerCoverageValidity.csv'))
 
 # Helper: get unique values for selectors
 lidar_years <- sort(unique(lidarCoverage$Year))
