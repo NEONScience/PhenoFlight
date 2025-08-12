@@ -50,7 +50,6 @@ shinyUI(
             plotOutput("validity_stacked_bar_single_axis"),
             plotOutput("product_coverage"),
             plotOutput("product_coverage_validity"),
-            plotOutput("aggregated_percentages"),
             plotOutput("simple_validity_bar")
           )
         )

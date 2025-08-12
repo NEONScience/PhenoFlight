@@ -69,7 +69,7 @@ summarize_las_files <- function(file_paths, year = NA, site = NA, visit = NA, pr
 # Note: Only the core LAS summarization logic is ported here. For plotting and other utilities, use ggplot2 and dplyr as needed.
 # Relative area-weighted validity contribution plot
 # Stacked bar plot for validity metrics (single axis, both DSM and NonDSM)
-plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visit = NA, payload = NA, lidar_sensor = NA, group_by = 'Site', min_coverage = .90, outFile = NA) {
+plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visit = NA, payload = NA, lidar_sensor = NA, group_by = 'Site', min_coverage = .90, outFile = NA, mode = 'DSM') {
   validity_columns_dsm <- c('DSM_interpolate_distance', 'PointDensityDsm', 'VerticalUncertainty', 'HorizontalUncertainty')
   validity_columns_nondsm <- c('DTM_interpolate_distance', 'PointDensityDtm', 'VerticalUncertainty', 'HorizontalUncertainty')
 # browser() 
@@ -84,7 +84,7 @@ plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visi
     filtered_df <- filtered_df[filtered_df$DSM >= min_coverage, ]
   }
   if (nrow(filtered_df) == 0) { message('No data available after applying filters.'); return() }
-  for (mode in c('DSM', 'NonDSM')) {
+  # for (mode in c('DSM', 'NonDSM')) {
     if (mode == 'DSM') {
       validity_columns <- validity_columns_dsm
     } else {
@@ -109,7 +109,7 @@ plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visi
     } else {
       print(p)
     }
-  }
+  # }
 }
 plot_validity_contribution_relative_area <- function(df, by = 'Site', mode = 'DSM', year = NA, visit = NA, payload = NA, outFile = NA) {
   if (mode == 'DSM') {
@@ -345,7 +345,14 @@ plot_validity_contributors_pie <- function(df, mode = 'DSM', year = NA, site = N
   if (!is.na(payload)) filtered_df <- filtered_df[filtered_df$Payload == payload, ]
   if (!is.na(lidar_sensor)) filtered_df <- filtered_df[filtered_df$LidarSensor == lidar_sensor, ]
   filtered_df <- filtered_df[complete.cases(filtered_df[, validity_columns]), ]
-  if (nrow(filtered_df) == 0) { message('No data available after applying filters.'); return() }
+  if (nrow(filtered_df) == 0) { 
+    message('No data available after applying filters.')
+    blankplot <- ggplot() +
+      theme_void() +
+      annotate("text", x = 0.5, y = 0.5, label = "No data for this site. Choose a site from the plot above.", size = 6, hjust = 0.5, vjust = 0.5)
+    
+    return(blankplot) 
+    }
   # For each unique Year-Site-Visit, get the column with the minimum value
   unique_rows <- filtered_df[!duplicated(filtered_df[, c('Year', 'Site', 'Visit')]), ]
   min_cols <- apply(unique_rows[, validity_columns, drop = FALSE], 1, function(row) validity_columns[which.min(row)])
@@ -460,6 +467,9 @@ plot_product_coverage <- function(df, year = NA, site = NA, visit = NA, products
       } else if (col %in% c('DSM', 'CHM') && 'DataValidityDsm' %in% colnames(filtered_df)) {
         validity_factor <- filtered_df$DataValidityDsm
       }
+      plottitle <- 'Product Coverage Validity -'
+    }else{
+      plottitle <- 'Product Coverage Completeness -'
     }
     df_area[[col]] <- filtered_df[[col]] * filtered_df$TotalArea * validity_factor
   }
@@ -493,8 +503,9 @@ plot_product_coverage <- function(df, year = NA, site = NA, visit = NA, products
   p <- ggplot(df_plot, aes(x = Product, y = Value, fill = Product)) +
     geom_bar(stat = 'identity', color = 'black', alpha = 0.7) +
     scale_fill_manual(values = rep(colors, length.out = length(data_to_plot))) +
-    labs(y = ylabel, x = 'Product', title = paste('Product Coverage -', title)) +
-    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+    labs(y = ylabel, x = 'Product', title = paste(plottitle, title)) +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1),
+          legend.position = 'none')
   if (as_percent && max(data_to_plot) <= 100) {
     p <- p + ylim(0, 100)
   }

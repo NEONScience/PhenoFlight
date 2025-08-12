@@ -11,7 +11,9 @@ lidarClass <- read.csv('AopDataQuality_lidarPointClassification.csv', header = T
 specCoverge <- read.csv('AopDataQuality_spectrometerCoverageValidity.csv', header = TRUE)
 
 # Lidar completeness/validity ----
-plot_validity_contribution_relative_area(lidarCoverage)
+plot_validity_contribution_relative_area(lidarCoverage) #by Site is default
+plot_validity_contribution_relative_area(lidarCoverage, by = 'Payload') #not sure if anything else useful
+
 plot_validity_contributors_pie(lidarCoverage)
 plot_validity_contributors_stacked_bar(lidarCoverage)
 plot_validity_stacked_bar_single_axis(lidarCoverage)
