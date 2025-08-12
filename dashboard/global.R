@@ -53,26 +53,3 @@ spec_visits <- sort(unique(specCoverge$Visit))
 
 # Source plotting functions 
 source('AopCoverageUtilities.R')
-
-#colors
-#lidar class
-color.veg <- '#65AE65'
-color.ground <- '#AE7D5A'
-color.unclass <- '#4D4D4D'
-color.build <- '#A6A6A6'
-color.noise <- '#FFE34C'
-#lidar coverage
-color.id.dtm <- '#6baed6'
-color.id.dsm <- color.id.dtm
-color.pointdens.dtm <- '#fdd835'
-color.pointdens.dsm <- color.pointdens.dtm
-color.vertuncert <- '#bcbddc'
-color.horizuncert <- '#a1d99b'
-color.above80 <- '#1f78b4'
-color.below80 <- '#b22222'
-color.blue <- color.above80
-
-#spec
-color.green <- color.veg
-color.red <- color.below80 #'firebrick'
-color.yellow <- color.noise

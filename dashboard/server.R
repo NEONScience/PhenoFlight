@@ -17,7 +17,7 @@ shinyServer(function(input, output, session) {
     if (input$spec_visit != "All") df <- df[df$Visit == input$spec_visit, ]
     plot <- plot_weather_by_site(df)
     ggplotly(plot)
-    # browser()
+
   })
 
   # Lidar Classification tab ----

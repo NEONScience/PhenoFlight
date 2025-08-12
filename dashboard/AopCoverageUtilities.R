@@ -29,6 +29,28 @@ return_labels <- c(
   '8' = 'EighthReturn'
 )
 
+#colors
+#lidar class
+color.veg <- '#65AE65'
+color.ground <- '#AE7D5A'
+color.unclass <- '#4D4D4D'
+color.build <- '#A6A6A6'
+color.noise <- '#FFE34C'
+#lidar coverage
+color.id.dtm <- '#6baed6'
+color.id.dsm <- color.id.dtm
+color.pointdens.dtm <- '#fdd835'
+color.pointdens.dsm <- color.pointdens.dtm
+color.vertuncert <- '#bcbddc'
+color.horizuncert <- '#a1d99b'
+color.above80 <- '#1f78b4'
+color.below80 <- '#b22222'
+color.blue <- color.above80
+#spec
+color.green <- color.veg
+color.red <- color.below80 #'firebrick'
+color.yellow <- color.noise
+
 # Helper: process a single LAS file
 process_single_las <- function(file_path) {
   tryCatch({
@@ -72,8 +94,7 @@ summarize_las_files <- function(file_paths, year = NA, site = NA, visit = NA, pr
 plot_validity_stacked_bar_single_axis <- function(df, year = NA, site = NA, visit = NA, payload = NA, lidar_sensor = NA, group_by = 'Site', min_coverage = .90, outFile = NA, mode = 'DSM') {
   validity_columns_dsm <- c('DSM_interpolate_distance', 'PointDensityDsm', 'VerticalUncertainty', 'HorizontalUncertainty')
   validity_columns_nondsm <- c('DTM_interpolate_distance', 'PointDensityDtm', 'VerticalUncertainty', 'HorizontalUncertainty')
-# browser() 
-   filtered_df <- df
+  filtered_df <- df
   if (!is.na(year)) filtered_df <- filtered_df[filtered_df$Year == year, ]
   if (!is.na(site)) filtered_df <- filtered_df[filtered_df$Site == site, ]
   if (!is.na(visit)) filtered_df <- filtered_df[filtered_df$Visit == visit, ]
