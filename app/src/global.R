@@ -1,4 +1,3 @@
-
 ### Globally required data for PhenoFlight Shiny application ####
 
 # Load required libraries
