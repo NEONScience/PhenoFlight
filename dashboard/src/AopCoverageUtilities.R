@@ -16,11 +16,11 @@
 ##############################################################################################
 
 # Required libraries
-library(dplyr)
-library(ggplot2)
-library(parallel)
-library(data.table)
-library(lidR) # for LAS/LAZ file reading
+# library(dplyr)
+# library(ggplot2)
+# library(parallel)
+# library(data.table)
+# library(lidR) # for LAS/LAZ file reading
 
 classification_map <- c(
   '1' = 'Unclassified',
