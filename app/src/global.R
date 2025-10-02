@@ -1,4 +1,4 @@
-### Globally required data for PhenoFlight Shiny application ####
+### Globally required data for PhenoFlight Shiny application #### 
 
 # Load required libraries
 library(DBI)
