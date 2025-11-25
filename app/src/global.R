@@ -20,7 +20,6 @@ library(googleCloudStorageR)
 
 
 
-
 # Database connection settings
 # These will be overridden by environment variables in Docker
 # db <- Sys.getenv("DB_NAME", "PhenoFlightDB")
