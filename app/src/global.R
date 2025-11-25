@@ -1,3 +1,10 @@
+### Project Info ####
+#****************************************************#
+# Project: PhenoFlight                               #
+# AOP Contact: jmusinsky@battelleecology.org         #
+# National Ecological Observatory Network, Battelle  #
+#****************************************************#
+
 ### Globally required data for PhenoFlight Shiny application #### 
 
 # Load required libraries
