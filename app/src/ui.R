@@ -12,7 +12,7 @@ ui <- fluidPage(
   
   img(src="images/Main_AOP_Neon.png", align = "right", height='90px', width='90px'),
   
-  headerPanel("PhenoFlight: Peak Greenness by NEON Site"),
+  headerPanel("PhenoFlight: Vegetation Phenology during NEON AOP Surveys"),
   
   sidebarLayout(      
     
@@ -26,8 +26,9 @@ ui <- fluidPage(
                   choices = c('YR_2003', 'YR_2004', 'YR_2005', 'YR_2006', 'YR_2007', 'YR_2008', 'YR_2009', 'YR_2010', 'YR_2011', 'YR_2012', 'YR_2013', 
                               'YR_2014', 'YR_2015', 'YR_2016', 'YR_2017', 'YR_2018', 'YR_2019', 'YR_2020', 'YR_2021', 'YR_2022', 'YR_2023', 'YR_2024'), selected = 'YR_2024'),
       
-      helpText("Annual vegetation phenology from MODIS MOD13Q1.006 Terra and MYD13Q1.006 Aqua 16-Day 250m Global Enhanced Vegetation Indices (EVI). 
-               Start of peak greenness for all vegetation types is defined as the date corresponding to 90% of the pre-peak amplitude from start-of-spring 
+      helpText("This application displays the annual peak greenness windows and phenological conditions of vegetation during the airborne remote sensing 
+              collections at NEON sites. Annual vegetation phenology is determined from MODIS MOD13Q1.006 Terra and MYD13Q1.006 Aqua 16-Day 250m Global Enhanced Vegetation Indices (EVI). 
+               Start of peak greenness (PG) for all vegetation types is defined as the date corresponding to 90% of the pre-peak amplitude from start-of-spring 
                to the maximum EVI value of the 22-year mean phenology curve. End of peak greenness is defined as the date corresponding to 90% of the post-peak amplitude 
                threshold for grasslands, shrublands, agriculture and tundra, and the 80% post-peak amplitude threshold for deciduous broadleaf forest, 
                mixed forest, and woody wetlands."),
