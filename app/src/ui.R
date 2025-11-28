@@ -7,7 +7,18 @@
 
 
 ### Define UI for PhenoFlight application ####
-ui <- fluidPage(    
+ui <- fluidPage(
+  # Initialize waiter for full-page loading
+  use_waiter(),
+  waiter_show_on_load(
+    html = tagList(
+      spin_folding_cube(),
+      h2("Loading PhenoFlight Data...", style = "color: white; margin-top: 20px;"),
+      p("Connecting to database and loading site information", style = "color: #ecf0f1;")
+    ),
+    color = "rgba(44, 62, 80, 0.95)"
+  ),
+  
   img(src="images/logo.svg", align = "left", height='100px', width='200px'), 
   
   img(src="images/Main_AOP_Neon.png", align = "right", height='90px', width='90px'),

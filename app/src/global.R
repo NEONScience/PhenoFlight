@@ -23,6 +23,7 @@ library(glue)
 library(shiny)
 library(gargle)
 library(googleCloudStorageR)
+library(waiter)  # Full-page loading spinner
 
 
 
