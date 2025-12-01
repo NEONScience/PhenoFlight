@@ -24,6 +24,7 @@ library(shiny)
 library(gargle)
 library(googleCloudStorageR)
 library(waiter)  # Full-page loading spinner
+library(shinycssloaders)  # Spinners for individual outputs
 
 
 
