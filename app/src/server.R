@@ -8,6 +8,8 @@
 
 ### Define Server function for PhenoFlight application ####
 server <-function(input, output, session) {
+  # Hide the loading screen once server is ready
+  waiter_hide()
   
   # Function to transform paths from database to the new file structure
   transformFilePath <- function(path, file_type) {
