@@ -15,7 +15,8 @@ Imports:
   plotly,
   raster,
   sf,
-  leafem
+  leafem,
+  waiter
 AlreadyInstalled:
   DBI,
   dplyr,
