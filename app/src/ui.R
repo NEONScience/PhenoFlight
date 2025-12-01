@@ -56,7 +56,11 @@ ui <- fluidPage(
     ),
     
     mainPanel(
-      plotlyOutput("phenoPlot",  width = "100%", height = 600),
+      withSpinner(
+        plotlyOutput("phenoPlot",  width = "100%", height = 600),
+        type = 6,
+        color = "#2C3E50"
+      ),
       br(),
       br(),
       div(tableOutput("phenoTable"), 

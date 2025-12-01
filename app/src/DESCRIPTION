@@ -16,7 +16,8 @@ Imports:
   raster,
   sf,
   leafem,
-  waiter
+  waiter,
+  shinycssloaders
 AlreadyInstalled:
   DBI,
   dplyr,
