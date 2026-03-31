@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # remotes::install_deps relies on the contents of src/DESCRIPTION
+RUN install2.r --error remotes
 RUN Rscript -e "remotes::install_deps('/srv/shiny-server/',repos='https://packagemanager.posit.co/cran/__linux__/noble/latest')"
 
 USER shiny:shiny
