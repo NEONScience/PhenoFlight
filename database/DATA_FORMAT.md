@@ -72,29 +72,28 @@ D02 SCBI,41,Deciduous Broadleaf Forest,2024-04-25,2024-10-10,6.8,10
 ## 3. annual_hls_evi.csv
 
 Annual peak greenness dates, one row per site/year combination.
+**Note:** This structure matches the existing `annual_evi` table for MODIS data.
 
 ### Required Columns:
 ```
-site_id,year,evi_start,evi_end,max_evi,max_evi_doy,veg_type,veg_desc
+site_id,survey_year,evi_start,evi_end,str_day,end_day
 ```
 
 ### Example Data:
 ```csv
-site_id,year,evi_start,evi_end,max_evi,max_evi_doy,veg_type,veg_desc
-D01 BART,2016,2016-05-20,2016-09-15,0.6234,185,41,Deciduous Broadleaf Forest
-D01 BART,2017,2017-05-18,2017-09-18,0.6456,183,41,Deciduous Broadleaf Forest
-D01 HARV,2016,2016-05-25,2016-09-20,0.6123,188,41,Deciduous Broadleaf Forest
+site_id,survey_year,evi_start,evi_end,str_day,end_day
+D01 BART,2016,2016-05-20,2016-09-15,141,259
+D01 BART,2017,2017-05-18,2017-09-18,138,261
+D01 HARV,2016,2016-05-25,2016-09-20,146,264
 ```
 
 ### Data Requirements:
 - **site_id**: Domain + site code (e.g., "D01 BART")
-- **year**: Integer 2016-2025
+- **survey_year**: Integer 2016-2025
 - **evi_start**: Annual peak greenness start date (DATE format: YYYY-MM-DD)
 - **evi_end**: Annual peak greenness end date (DATE format: YYYY-MM-DD)
-- **max_evi**: Maximum EVI value for that year (float)
-- **max_evi_doy**: Day of year of maximum EVI (integer 1-365)
-- **veg_type**: NLCD vegetation type code
-- **veg_desc**: Full vegetation description
+- **str_day**: Start day as day of year integer (1-365)
+- **end_day**: End day as day of year integer (1-365)
 
 ### Expected Record Count:
 - **~470 rows** (47 sites × 10 years)

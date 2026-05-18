@@ -52,7 +52,7 @@ if(grepl("nonprod", db_host)){
 # Initial database query for site names
 conn <- dbConnect(
   RPostgres::Postgres(),
-  dbname = 'phenoflight',
+  dbname = 'phenoflight-nonprod-external',
   host = db_host,
   port = '5432',
   user = 'shiny_phenoflight',

@@ -17,16 +17,16 @@ library(readr)
 
 # Database connection settings
 # Update these or set environment variables before running
-DB_HOST <- Sys.getenv("DB_HOST", "nonprod-commondb.gcp.neoninternal.org")
-DB_NAME <- "phenoflight"
-DB_USER <- Sys.getenv("DB_ADMIN_USER", "your_admin_username")  # ADMIN USER, not shiny_phenoflight
-DB_PASS <- Sys.getenv("DB_ADMIN_PASSWORD", "your_admin_password")
+DB_HOST <- Sys.getenv("DB_HOST", "externaldb-nonprod.neonscience.org")
+DB_NAME <- "phenoflight-nonprod-external"
+DB_USER <- Sys.getenv("DB_ADMIN_USER", "jmusinsky@battelleecology.org")  # ADMIN USER, not shiny_phenoflight
+DB_PASS <- Sys.getenv("DB_ADMIN_PASSWORD", "1")
 DB_PORT <- 5432
 
 # Data file paths - MODIFY THESE TO MATCH YOUR DATA LOCATION
-HLS_EVI_LONG_FILE <- "path/to/hls_evi_slopderiv_long.csv"
-MEAN_HLS_EVI_FILE <- "path/to/mean_hls_evi.csv"
-ANNUAL_HLS_EVI_FILE <- "path/to/annual_hls_evi.csv"
+HLS_EVI_LONG_FILE <- "C:/Users/jmusinsky/Documents/R_Scripts/R_Shiny/PhenoFlight_Support_Scripts/neon_hls_combined_output.csv"
+MEAN_HLS_EVI_FILE <- "C:/Users/jmusinsky/Documents/R_Scripts/R_Shiny/PhenoFlight_Support_Scripts/mean_hls_evi.csv"
+ANNUAL_HLS_EVI_FILE <- "C:/Users/jmusinsky/Documents/R_Scripts/R_Shiny/PhenoFlight_Support_Scripts/annual_hls_evi.csv"
 
 # ==============================================================================
 # Helper Functions
@@ -94,9 +94,9 @@ import_hls_evi_long <- function(conn, file_path) {
   if ("id" %in% names(data)) data <- data %>% select(-id)
 
   message("Writing ", nrow(data), " rows to database...")
-  dbWriteTable(conn, "hls_evi_slopderiv_long", data, append = TRUE, row.names = FALSE)
+  dbWriteTable(conn, DBI::Id(schema = "phenoflight", table = "hls_evi_slopderiv_long"), data, append = TRUE, row.names = FALSE)
 
-  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM hls_evi_slopderiv_long")
+  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM phenoflight.hls_evi_slopderiv_long")
   message("Import complete. Total rows in table: ", count[[1]])
   return(count[[1]])
 }
@@ -116,9 +116,9 @@ import_mean_hls_evi <- function(conn, file_path) {
   if ("id" %in% names(data)) data <- data %>% select(-id)
 
   message("Writing ", nrow(data), " rows to database...")
-  dbWriteTable(conn, "mean_hls_evi", data, append = TRUE, row.names = FALSE)
+  dbWriteTable(conn, Id(schema = "phenoflight", table = "mean_hls_evi"), data, append = TRUE, row.names = FALSE)
 
-  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM mean_hls_evi")
+  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM phenoflight.mean_hls_evi")
   message("Import complete. Total rows in table: ", count[[1]])
   return(count[[1]])
 }
@@ -138,9 +138,9 @@ import_annual_hls_evi <- function(conn, file_path) {
   if ("id" %in% names(data)) data <- data %>% select(-id)
 
   message("Writing ", nrow(data), " rows to database...")
-  dbWriteTable(conn, "annual_hls_evi", data, append = TRUE, row.names = FALSE)
+  dbWriteTable(conn, Id(schema = "phenoflight", table = "annual_hls_evi"), data, append = TRUE, row.names = FALSE)
 
-  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM annual_hls_evi")
+  count <- dbGetQuery(conn, "SELECT COUNT(*) FROM phenoflight.annual_hls_evi")
   message("Import complete. Total rows in table: ", count[[1]])
   return(count[[1]])
 }
@@ -160,9 +160,9 @@ main <- function() {
 
   conn <- connect_db()
 
-  tables_exist <- dbExistsTable(conn, "hls_evi_slopderiv_long") &&
-                  dbExistsTable(conn, "mean_hls_evi") &&
-                  dbExistsTable(conn, "annual_hls_evi")
+  tables_exist <- dbExistsTable(conn, DBI::Id(schema = "phenoflight", table = "hls_evi_slopderiv_long")) &&
+                  dbExistsTable(conn, DBI::Id(schema = "phenoflight", table = "mean_hls_evi")) &&
+                  dbExistsTable(conn, DBI::Id(schema = "phenoflight", table = "annual_hls_evi"))
 
   if (!tables_exist) {
     stop("HLS tables do not exist. Run 01_create_hls_tables.sql first.")
@@ -177,8 +177,8 @@ main <- function() {
     cat("  All data imported successfully!\n")
     cat("==============================================================\n\n")
 
-    sites <- dbGetQuery(conn, "SELECT COUNT(DISTINCT site_id) as n FROM hls_evi_slopderiv_long")
-    years <- dbGetQuery(conn, "SELECT MIN(year) as min_yr, MAX(year) as max_yr FROM hls_evi_slopderiv_long")
+    sites <- dbGetQuery(conn, "SELECT COUNT(DISTINCT site_id) as n FROM phenoflight.hls_evi_slopderiv_long")
+    years <- dbGetQuery(conn, "SELECT MIN(year) as min_yr, MAX(year) as max_yr FROM phenoflight.hls_evi_slopderiv_long")
     cat("Summary:\n")
     cat("  - Sites:", sites$n, "\n")
     cat("  - Year range:", years$min_yr, "-", years$max_yr, "\n")
