@@ -10,7 +10,7 @@ library(DBI)
 library(RPostgres)
 library(dplyr)
 library(readr)
-
+setwd("C:/Users/jmusinsky/Documents/GitHub/PhenoFlight")
 # ==============================================================================
 # Configuration
 # ==============================================================================
