@@ -65,9 +65,22 @@ server <-function(input, output, session) {
       selected <- 'YR_2024'
     } else {
       choices <- paste0('YR_', 2016:2025)
-      selected <- 'YR_2024'
+      selected <- 'YR_2025'
     }
     selectInput("year", "Year to Highlight:", choices = choices, selected = selected)
+  })
+  
+  # Dynamic EVI source title
+  output$evi_source_title <- renderUI({
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      source_text <- "MODIS EVI Data (MOD13Q1.006 Terra & MYD13Q1.006 Aqua)"
+    } else {
+      source_text <- "Harmonized Landsat-Sentinel EVI Data (NASA HLS v2.0)"
+    }
+    tags$div(
+      style = "text-align: center; margin-top: 0px; margin-bottom: 5px;",
+      tags$strong(style = "font-size: 16px;", source_text)
+    )
   })
 
   #df_subset reactive ----
