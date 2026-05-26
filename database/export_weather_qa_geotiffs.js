@@ -1,3 +1,4 @@
+// Earth Engine Script to export Weather QA GeoTIFFs for all NEON sites for a given year
 // Export Weather QA GeoTIFFs for all NEON sites for a given year
 // Exports to Google Drive folder: WeatherQAtiffs
 // Filename format: c2025_SITECODE_weatherQA.tif

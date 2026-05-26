@@ -497,23 +497,17 @@ server <-function(input, output, session) {
       print(wqa_file)
       
       if(!is.null(wqa_file) && file.exists(wqa_temp_file)) {
-        # Get the first 5 characters of the filename to determine file type
-        file_basename <- basename(wqa_file)
-        file_prefix <- substr(file_basename, 1, 5)
+        # Automatically detect raster structure and handle accordingly
+        print(paste("Loading weather QA file:", basename(wqa_file)))
         
-        # Extract year more robustly
-        if(grepl("^c20[0-9]{2}", file_prefix)) {
-          year_num <- as.numeric(substr(file_prefix, 2, 5))
-          print(paste("Extracted year:", year_num))
-        } else {
-          # Default to classification format if pattern doesn't match
-          print("Could not extract year from filename, defaulting to RGB format")
-          year_num <- 2021
-        }
+        # Load raster and check number of layers
+        test_raster <- brick(wqa_temp_file)
+        n_layers <- nlayers(test_raster)
+        print(paste("Detected", n_layers, "layer(s)"))
         
-        if(year_num >= 2022) {
-          # For 2022+ files (classification format with values 0,1,2,3)
-          print("Loading classification raster (2022+)")
+        if(n_layers == 1) {
+          # Single-band classification raster (Weather_Quality_Indicator)
+          print("Processing as single-band classification raster")
           cloud_raster <- raster(wqa_temp_file)
           
           # Set 0 values to NA for transparency
@@ -535,22 +529,24 @@ server <-function(input, output, session) {
               project = TRUE,
               group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)"
             )
-        } else {
-          # For pre-2022 files (RGB format)
-          print("Loading RGB raster stack (pre-2022)")
-          aopRGBactualYear <- stack(wqa_temp_file)
+        } else if(n_layers >= 3) {
+          # Multi-band RGB raster
+          print("Processing as RGB raster")
           
           print("Adding RGB raster to map")
           map <- map %>%
             addRasterRGB(
-              aopRGBactualYear, 
+              test_raster, 
               r = 1, g = 2, b = 3,
               opacity = 0.5,
               group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)",
               na.color = "transparent"
             )
+        } else {
+          warning(paste("Unexpected number of layers:", n_layers))
         }
-        print("Cloud cover raster added to map")
+        
+        print("Weather QA raster added to map")
       } else {
         warning(paste("Cloud cover TIF file not found:", wqa_file))
       }
