@@ -58,84 +58,101 @@ server <-function(input, output, session) {
     return(NA)
   }
   
+  # Dynamic year selector based on EVI source
+  output$year_selector <- renderUI({
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      choices <- paste0('YR_', 2003:2024)
+      selected <- 'YR_2024'
+    } else {
+      choices <- paste0('YR_', 2016:2025)
+      selected <- 'YR_2025'
+    }
+    selectInput("year", "Year to Highlight:", choices = choices, selected = selected)
+  })
+  
+  # Dynamic EVI source title
+  output$evi_source_title <- renderUI({
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      source_text <- "MODIS EVI Data (MOD13Q1.006 Terra & MYD13Q1.006 Aqua)"
+    } else {
+      source_text <- "Harmonized Landsat-Sentinel EVI Data (NASA HLS v2.0)"
+    }
+    tags$div(
+      style = "text-align: center; margin-top: 0px; margin-bottom: 5px;",
+      tags$strong(style = "font-size: 16px;", source_text)
+    )
+  })
+
   #df_subset reactive ----
   df_subset <- reactive({
-  
-    # conn1 <- dbConnect(
-    #   RPostgres::Postgres(),
-    #   dbname = db,
-    #   host = db_host,
-    #   port = db_port,
-    #   user = db_user,
-    #   password = db_pass
-    # )
-    
-    # Use a pivot query to transform long format to wide format
+    req(input$year)
+
+    # Select table and years based on EVI source
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      evi_table <- "modis_evi_slopderiv_long"
+      evi_years <- 2003:2024
+    } else {
+      evi_table <- "hls_evi_slopderiv_long"
+      evi_years <- 2016:2025
+    }
+
+    # Build dynamic CASE WHEN clauses
+    case_whens <- paste0(
+      "MAX(CASE WHEN mes.year = ", evi_years, " THEN mes.evi_value END) as yr_", evi_years,
+      collapse = ",\n      "
+    )
+
+    # MODIS: use pre-computed mean column; HLS: mean column is per-year, compute from evi_value
+    mean_expr <- if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      "AVG(mes.mean)"
+    } else {
+      "AVG(mes.evi_value)"
+    }
+
     df1 <- dbGetQuery(conn, glue("
-    SELECT 
-      mes.site_id, 
-      mes.veg_type, 
-      mes.veg_desc, 
+    SELECT
+      mes.site_id,
+      mes.veg_type,
+      mes.veg_desc,
       mes.doy,
-      MAX(CASE WHEN mes.year = 2003 THEN mes.evi_value END) as yr_2003,
-      MAX(CASE WHEN mes.year = 2004 THEN mes.evi_value END) as yr_2004,
-      MAX(CASE WHEN mes.year = 2005 THEN mes.evi_value END) as yr_2005,
-      MAX(CASE WHEN mes.year = 2006 THEN mes.evi_value END) as yr_2006,
-      MAX(CASE WHEN mes.year = 2007 THEN mes.evi_value END) as yr_2007,
-      MAX(CASE WHEN mes.year = 2008 THEN mes.evi_value END) as yr_2008,
-      MAX(CASE WHEN mes.year = 2009 THEN mes.evi_value END) as yr_2009,
-      MAX(CASE WHEN mes.year = 2010 THEN mes.evi_value END) as yr_2010,
-      MAX(CASE WHEN mes.year = 2011 THEN mes.evi_value END) as yr_2011,
-      MAX(CASE WHEN mes.year = 2012 THEN mes.evi_value END) as yr_2012,
-      MAX(CASE WHEN mes.year = 2013 THEN mes.evi_value END) as yr_2013,
-      MAX(CASE WHEN mes.year = 2014 THEN mes.evi_value END) as yr_2014,
-      MAX(CASE WHEN mes.year = 2015 THEN mes.evi_value END) as yr_2015,
-      MAX(CASE WHEN mes.year = 2016 THEN mes.evi_value END) as yr_2016,
-      MAX(CASE WHEN mes.year = 2017 THEN mes.evi_value END) as yr_2017,
-      MAX(CASE WHEN mes.year = 2018 THEN mes.evi_value END) as yr_2018,
-      MAX(CASE WHEN mes.year = 2019 THEN mes.evi_value END) as yr_2019,
-      MAX(CASE WHEN mes.year = 2020 THEN mes.evi_value END) as yr_2020,
-      MAX(CASE WHEN mes.year = 2021 THEN mes.evi_value END) as yr_2021,
-      MAX(CASE WHEN mes.year = 2022 THEN mes.evi_value END) as yr_2022,
-      MAX(CASE WHEN mes.year = 2023 THEN mes.evi_value END) as yr_2023,
-      MAX(CASE WHEN mes.year = 2024 THEN mes.evi_value END) as yr_2024,
-      mes.mean,
-      si.domain_site  
-    FROM site_info si   
-    JOIN modis_evi_slopderiv_long mes
-    ON si.site_id = mes.site 
+      {case_whens},
+      {mean_expr} as mean,
+      si.domain_site
+    FROM site_info si
+    JOIN {evi_table} mes
+    ON si.site_id = mes.site
     WHERE si.domain_site = '{input$site}'
-    GROUP BY mes.site_id, si.domain_site, mes.veg_type, mes.veg_desc, mes.doy, mes.mean
+    GROUP BY mes.site_id, si.domain_site, mes.veg_type, mes.veg_desc, mes.doy
     ORDER BY mes.doy"))
-    
-    df1 <- df1 %>% rename(YR_2024 = yr_2024, YR_2023 = yr_2023,
-                          YR_2022 = yr_2022, YR_2021 = yr_2021, YR_2020 = yr_2020, YR_2019 = yr_2019,
-                          YR_2018 = yr_2018, YR_2017 = yr_2017, YR_2016 = yr_2016, YR_2015 = yr_2015,
-                          YR_2014 = yr_2014, YR_2013 = yr_2013, YR_2012 = yr_2012, YR_2011 = yr_2011,
-                          YR_2010 = yr_2010, YR_2009 = yr_2009, YR_2008 = yr_2008, YR_2007 = yr_2007,
-                          YR_2006 = yr_2006, YR_2005 = yr_2005, YR_2004 = yr_2004, YR_2003 = yr_2003,
-                          DOY = doy, MEAN = mean)
-    
-    # dbDisconnect(conn1)
+
+    # Dynamic rename: yr_XXXX -> YR_XXXX
+    rename_pairs <- setNames(paste0("yr_", evi_years), paste0("YR_", evi_years))
+    df1 <- df1 %>% rename(!!!rename_pairs, DOY = doy, MEAN = mean)
+
     data.frame(df1)
   })
   
   # Create data frame for table under plot
   #df_data_subset reactive ----
   df_data_subset <- reactive({
-    # conn2 <- dbConnect(
-    #   RPostgres::Postgres(),
-    #   dbname = db,
-    #   host = db_host,
-    #   port = db_port,
-    #   user = db_user,
-    #   password = db_pass
-    # )
-    
+    req(input$year)
+
     year_num <- sub("YR_", "", input$year)
-    
-    query <- glue("SELECT si.site_id, si.domain_site, 
-          p.veg_type, p.veg_desc, 
+
+    # Select mean and annual tables based on EVI source
+    # HLS tables use domain_site ("D01 BART") as site_id, MODIS uses bare site_id ("BART")
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      mean_tbl <- "mean_evi"
+      annual_tbl <- "annual_evi"
+      site_join_col <- "si.site_id"
+    } else {
+      mean_tbl <- "mean_hls_evi"
+      annual_tbl <- "annual_hls_evi"
+      site_join_col <- "si.domain_site"
+    }
+
+    query <- glue("SELECT si.site_id, si.domain_site,
+          p.veg_type, p.veg_desc,
           TO_CHAR(p.mean_phenocam_start::date, 'Mon-DD') as mean_phenocam_start,
           TO_CHAR(p.mean_phenocam_end::date, 'Mon-DD') as mean_phenocam_end,
           TO_CHAR(me.mean_evi_start::date, 'Mon-DD') as mean_evi_start,
@@ -145,17 +162,17 @@ server <-function(input, output, session) {
           TO_CHAR(s.survey_end::date, 'YYYY-MM-DD') as survey_end,
           TO_CHAR(ae.evi_start::date, 'YYYY-MM-DD') as evi_start,
           TO_CHAR(ae.evi_end::date, 'YYYY-MM-DD') as evi_end
-          FROM phenocam p 
-          JOIN site_info si ON si.site_id = p.site_id 
-          JOIN mean_evi me ON si.site_id = me.site_id 
-          JOIN surveys s ON s.site_id = si.site_id 
+          FROM phenocam p
+          JOIN site_info si ON si.site_id = p.site_id
+          JOIN {mean_tbl} me ON {site_join_col} = me.site_id
+          JOIN surveys s ON s.site_id = si.site_id
             AND s.survey_year = '{year_num}'
-          JOIN annual_evi ae ON ae.site_id = si.site_id 
-            AND ae.survey_year = s.survey_year
+          JOIN {annual_tbl} ae ON ae.site_id = {site_join_col}
+            AND ae.survey_year::text = s.survey_year
           WHERE si.domain_site = '{input$site}'")
-    
+
     df2 <- dbGetQuery(conn, query)
-    
+
     df2 <- df2 %>%
       rename(
         "Site ID" = site_id,
@@ -172,7 +189,6 @@ server <-function(input, output, session) {
         "Actual EVI Start" = evi_start,
         "Actual EVI End" = evi_end
       )
-    # dbDisconnect(conn2)
     df2
   })
   
@@ -187,9 +203,20 @@ server <-function(input, output, session) {
     #   password = db_pass
     # )
     
+    req(input$year)
     # Extract year number from input$year
     year_num <- sub("YR_", "", input$year)
-    
+
+    # Select mean table and columns based on EVI source
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      mean_join <- "LEFT JOIN mean_evi me ON me.site_id = si.site_id"
+      mean_cols <- "me.mean_evi_mid, me.mean_evi_width"
+    } else {
+      mean_join <- "LEFT JOIN mean_hls_evi me ON me.site_id = si.domain_site"
+      mean_cols <- paste0("(EXTRACT(DOY FROM me.mean_evi_start::date) + EXTRACT(DOY FROM me.mean_evi_end::date)) / 2.0 as mean_evi_mid, ",
+                          "EXTRACT(DOY FROM me.mean_evi_end::date) - EXTRACT(DOY FROM me.mean_evi_start::date) as mean_evi_width")
+    }
+
     print(paste("Processing request for site:", input$site, "year:", year_num))
     
     # More robust query with LEFT JOINs to handle missing related data
@@ -197,13 +224,13 @@ server <-function(input, output, session) {
                       glue("SELECT si.domain_site, si.nlcd_shp, si.fb_shp, si.tos_shp, si.fs_shp, wq.wqa_tif, 
       pi2.pheno_img, si.lat, si.lon, si.zoom, si.xrange, si.yrange, 
       si.nlcdtype, si.nlcdleg, si.nlcdlayername,
-      s.survey_mid, s.survey_width, me.mean_evi_mid, me.mean_evi_width, 
+      s.survey_mid, s.survey_width, {mean_cols}, 
       '{year_num}' as survey_year  
       FROM site_info si
       LEFT JOIN surveys s ON si.site_id = s.site_id AND s.survey_year = '{year_num}'
       LEFT JOIN pheno_img pi2 ON pi2.site_id = si.site_id AND pi2.survey_year = '{year_num}'
       LEFT JOIN weather_qa wq ON wq.site_id = si.site_id AND wq.survey_year = '{year_num}'
-      LEFT JOIN mean_evi me ON me.site_id = si.site_id
+      {mean_join}
       WHERE si.domain_site = '{input$site}'
       LIMIT 1"))
     
@@ -297,70 +324,77 @@ server <-function(input, output, session) {
   
   # Display EVI plot
   output$phenoPlot <- renderPlotly({
+    req(input$year)
+    df <- df_subset()
+    req(input$year %in% names(df))
 
-    plot_ly(df_subset(), x = ~DOY, y = ~YR_2003,
-            type = 'scatter', mode = 'lines',name = "2003", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2004,
-                type = 'scatter', mode = 'lines',name = "2004", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2005,
-                type = 'scatter', mode = 'lines',name = "2005", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2006,
-                type = 'scatter', mode = 'lines',name = "2006", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2007,
-                type = 'scatter', mode = 'lines',name = "2007", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2008,
-                type = 'scatter', mode = 'lines',name = "2008", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2009,
-                type = 'scatter', mode = 'lines',name = "2009", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2010,
-                type = 'scatter', mode = 'lines',name = "2010", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2011,
-                type = 'scatter', mode = 'lines',name = "2011", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2012,
-                type = 'scatter', mode = 'lines',name = "2012", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2013,
-                type = 'scatter', mode = 'lines',name = "2013", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2014,
-                type = 'scatter', mode = 'lines',name = "2014", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2015,
-                type = 'scatter', mode = 'lines',name = "2015", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2016,
-                type = 'scatter', mode = 'lines',name = "2016", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2017,
-                type = 'scatter', mode = 'lines',name = "2017", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2018,
-                type = 'scatter', mode = 'lines',name = "2018", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2019,
-                type = 'scatter', mode = 'lines',name = "2019", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2020,
-                type = 'scatter', mode = 'lines',name = "2020", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2021,
-                type = 'scatter', mode = 'lines',name = "2021", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2022,
-                type = 'scatter', mode = 'lines',name = "2022", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2023,
-                type = 'scatter', mode = 'lines',name = "2023", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~YR_2024,
-                type = 'scatter', mode = 'lines',name = "2024", line = list(width = 1, dash = "dash")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~get(input$year),
-                type = 'scatter',  mode = 'lines+markers', marker=list(color='orange', symbol = 'square', size=6, line = list(
-                  color = 'black', width = 1)), name = "Highlighted Year", line = list(color = 'red', width = 2, dash = "line")) %>%
-      add_trace(df_subset(), x = ~DOY, y = ~MEAN,
-                type = 'scatter', mode = 'lines+markers', marker_symbol=5, marker=list(color='green', symbol = 'triangle-up', size=10, line = list(
-                  color = 'yellow', width = 1)), name = "MEAN", line = list(color='black', dash='line', width = 3)) %>%
-      add_trace(df_subset(), x=df_data_subset2()$EVIMIDPOINT,y=1, width=df_data_subset2()$EVIWIDTH,
-                type = 'bar', color=I('dark green'), name="Mean 22-year EVI Peak Greenness Window", opacity=0.2) %>%
-      add_trace(df_data_subset(), x=df_data_subset2()$ACTUAL_SURVEY_MID,y=1, width=df_data_subset2()$ACTUAL_SURVEY_WIDTH,
-                type = 'bar', color=I('orange'), name="AOP Survey Dates for Highlighted Year", opacity=0.5) %>%
-      layout(xaxis = list(
-        title = "DATE",
-        tickvals = month_breaks,
-        ticktext = month_labels,
-        tickangle = 45
-      ), yaxis = list(
-        title = "MODIS EVI", 
-        range = c(0, as.numeric(df_data_subset2()$YRANGE[1]))
-      ))
+    # Get years and label based on EVI source
+    if(is.null(input$evi_source) || input$evi_source == "MODIS") {
+      evi_years <- 2003:2024
+      evi_label <- "MODIS EVI"
+    } else {
+      evi_years <- 2016:2025
+      evi_label <- "HLS EVI"
+    }
+
+    # Build base plot with first background year trace
+    first_col <- paste0("YR_", evi_years[1])
+    p <- plot_ly(x = df$DOY, y = df[[first_col]],
+                 type = 'scatter', mode = 'lines',
+                 name = as.character(evi_years[1]),
+                 line = list(width = 1, dash = "dash"))
+
+    # Add remaining background year traces
+    for(yr in evi_years[-1]) {
+      col_name <- paste0("YR_", yr)
+      if(col_name %in% names(df)) {
+        p <- add_trace(p, x = df$DOY, y = df[[col_name]],
+                       type = 'scatter', mode = 'lines',
+                       name = as.character(yr),
+                       line = list(width = 1, dash = "dash"))
+      }
+    }
+
+    # Add highlighted year
+    p <- add_trace(p, x = df$DOY, y = df[[input$year]],
+                   type = 'scatter', mode = 'lines+markers',
+                   marker = list(color = 'orange', symbol = 'square', size = 6,
+                                 line = list(color = 'black', width = 1)),
+                   name = "Highlighted Year",
+                   line = list(color = 'red', width = 2, dash = "line"))
+
+    # Add mean
+    p <- add_trace(p, x = df$DOY, y = df$MEAN,
+                   type = 'scatter', mode = 'lines+markers',
+                   marker = list(color = 'green', symbol = 'triangle-up', size = 10,
+                                 line = list(color = 'yellow', width = 1)),
+                   name = "MEAN",
+                   line = list(color = 'black', dash = 'line', width = 3))
+
+    # Add mean EVI peak greenness window bar
+    p <- add_trace(p, x = df_data_subset2()$EVIMIDPOINT, y = 1,
+                   width = df_data_subset2()$EVIWIDTH,
+                   type = 'bar', color = I('dark green'),
+                   name = "Mean EVI Peak Greenness Window", opacity = 0.2)
+
+    # Add AOP survey dates bar
+    p <- add_trace(p, x = df_data_subset2()$ACTUAL_SURVEY_MID, y = 1,
+                   width = df_data_subset2()$ACTUAL_SURVEY_WIDTH,
+                   type = 'bar', color = I('orange'),
+                   name = "AOP Survey Dates for Highlighted Year", opacity = 0.5)
+
+    p <- layout(p,
+                xaxis = list(
+                  title = "DATE",
+                  tickvals = month_breaks,
+                  ticktext = month_labels,
+                  tickangle = 45
+                ),
+                yaxis = list(
+                  title = evi_label,
+                  range = c(0, as.numeric(df_data_subset2()$YRANGE[1]))
+                ))
+    p
   })
   
   # Display phenocam image
@@ -463,23 +497,17 @@ server <-function(input, output, session) {
       print(wqa_file)
       
       if(!is.null(wqa_file) && file.exists(wqa_temp_file)) {
-        # Get the first 5 characters of the filename to determine file type
-        file_basename <- basename(wqa_file)
-        file_prefix <- substr(file_basename, 1, 5)
+        # Automatically detect raster structure and handle accordingly
+        print(paste("Loading weather QA file:", basename(wqa_file)))
         
-        # Extract year more robustly
-        if(grepl("^c20[0-9]{2}", file_prefix)) {
-          year_num <- as.numeric(substr(file_prefix, 2, 5))
-          print(paste("Extracted year:", year_num))
-        } else {
-          # Default to classification format if pattern doesn't match
-          print("Could not extract year from filename, defaulting to RGB format")
-          year_num <- 2021
-        }
+        # Load raster and check number of layers
+        test_raster <- brick(wqa_temp_file)
+        n_layers <- nlayers(test_raster)
+        print(paste("Detected", n_layers, "layer(s)"))
         
-        if(year_num >= 2022) {
-          # For 2022+ files (classification format with values 0,1,2,3)
-          print("Loading classification raster (2022+)")
+        if(n_layers == 1) {
+          # Single-band classification raster (Weather_Quality_Indicator)
+          print("Processing as single-band classification raster")
           cloud_raster <- raster(wqa_temp_file)
           
           # Set 0 values to NA for transparency
@@ -501,22 +529,24 @@ server <-function(input, output, session) {
               project = TRUE,
               group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)"
             )
-        } else {
-          # For pre-2022 files (RGB format)
-          print("Loading RGB raster stack (pre-2022)")
-          aopRGBactualYear <- stack(wqa_temp_file)
+        } else if(n_layers >= 3) {
+          # Multi-band RGB raster
+          print("Processing as RGB raster")
           
           print("Adding RGB raster to map")
           map <- map %>%
             addRasterRGB(
-              aopRGBactualYear, 
+              test_raster, 
               r = 1, g = 2, b = 3,
               opacity = 0.5,
               group = "Cloud Cover (green: <10%, yellow: 11-50%, red: >50%)",
               na.color = "transparent"
             )
+        } else {
+          warning(paste("Unexpected number of layers:", n_layers))
         }
-        print("Cloud cover raster added to map")
+        
+        print("Weather QA raster added to map")
       } else {
         warning(paste("Cloud cover TIF file not found:", wqa_file))
       }

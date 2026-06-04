@@ -50,9 +50,10 @@ if(grepl("nonprod", db_host)){
 }
 
 # Initial database query for site names
+db_name <- Sys.getenv("DB_NAME", "phenoflight")
 conn <- dbConnect(
   RPostgres::Postgres(),
-  dbname = 'phenoflight',
+  dbname = db_name,
   host = db_host,
   port = '5432',
   user = 'shiny_phenoflight',
