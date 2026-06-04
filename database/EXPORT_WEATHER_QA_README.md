@@ -67,6 +67,8 @@ SET wqa_tif = EXCLUDED.wqa_tif;
 
 Or import from a CSV list of sites that had data.
 
+> **Note**: Weather QA GeoTIFF files matching `*_weatherQA.tif` (new convention) or `*Weather_Quality.tif` (legacy 2022–2024 convention, e.g. `c2023TALLWeather_Quality.tif`) are excluded from the git repository via `.gitignore`. All weather QA rasters are stored in GCS and downloaded by the app at runtime — do not commit them to the repo.
+
 ## Expected Output
 
 Each GeoTIFF will have:
