@@ -5,3 +5,9 @@
 .tfw
 .xml
 .Renviron
+
+# Weather QA GeoTIFFs — stored in GCS, not in the repo
+# New naming convention: c<year>_<SITECODE>_weatherQA.tif (e.g. c2025_ABBY_weatherQA.tif)
+*_weatherQA.tif
+# Legacy naming convention: c<year><SITECODE>Weather_Quality.tif (e.g. c2023TALLWeather_Quality.tif)
+*Weather_Quality.tif

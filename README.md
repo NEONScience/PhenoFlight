@@ -25,9 +25,11 @@ Shiny application for visualizing vegetation phenology conditions during NEON AO
   - NEON Tower with Phenocam (point marker from GCS shapefile)
 
 ### Cloud Cover Raster Format
-The weather QA GeoTIFFs differ by year:
-- **Pre-2022**: RGB raster stack (3-band); rendered as color image.
-- **2022+**: Single-band classification raster (0 = no data, 1 = <10% cloud, 2 = 11–50% cloud, 3 = >50% cloud); rendered with green/yellow/red palette.
+All weather QA GeoTIFFs (2015–2025) are now single-band classification rasters exported from GEE:
+- **Single-band** (current, 2015–2025): `Weather_Quality_Indicator` band (1 = <10% cloud, 2 = 10–50% cloud, 3 = >50% cloud); 0 set to NA for transparency; rendered with green/yellow/red palette.
+- **Multi-band RGB** (legacy, pre-2015 or un-migrated files): 3-band raster rendered as a color image.
+
+The app auto-detects the number of bands and renders accordingly, so both formats remain supported.
 
 ## Repository Structure
 
@@ -37,7 +39,9 @@ The weather QA GeoTIFFs differ by year:
   - `src/server.R` — reactive logic, database queries, plot/map/table/image rendering.
   - `src/DESCRIPTION` — R package dependencies used to build the Docker container.
 - **dashboard/**: AOP coverage dashboard application and Dockerfile.
-- **database/**: SQL scripts and R import utilities for PostgreSQL database setup (see `database/README.md`).
+- **database/**: SQL scripts, R import utilities, and GEE export workflow for PostgreSQL database setup (see `database/README.md`).
+  - `export_weather_qa_geotiffs.js` — Google Earth Engine script to export single-band weather QA GeoTIFFs for all NEON sites for a given year; configure `YEAR` and run in the [GEE Code Editor](https://code.earthengine.google.com/).
+  - `EXPORT_WEATHER_QA_README.md` — Step-by-step instructions for the GEE export → Google Drive → GCS → database update workflow.
 
 ## Branches
 
@@ -81,6 +85,13 @@ Static assets are stored in Google Cloud Storage (GCS) and downloaded at runtime
 - **nonprod** → `neon-nonprod-aop-dashboards/phenoflight/shapefiles`
 
 ## Recent Changes
+
+### Weather QA GeoTIFF Re-export from GEE (2015–2025)
+
+- **All years updated**: Weather QA GeoTIFFs for 2015–2025 have been re-exported as single-band rasters directly from NEON's BRDF reflectance collection in Google Earth Engine (`projects/neon-prod-earthengine/assets/HSI_REFL/002`), replacing the previous PNG→GeoTIFF conversion approach.
+- **New GEE export script**: `database/export_weather_qa_geotiffs.js` — exports the `Weather_Quality_Indicator` band at 50 m resolution to Google Drive (`WeatherQAtiffs/`), one file per NEON site per year (e.g., `c2025_ABBY_weatherQA.tif`).
+- **Workflow documentation**: `database/EXPORT_WEATHER_QA_README.md` — describes the full export → download → GCS upload → database update workflow.
+- **App rendering**: No app code changes required; the server already auto-detects single-band vs. RGB rasters. Single-band files are rendered with a green/yellow/red color palette.
 
 ### HLS EVI Support (branch: jm_20251201)
 
