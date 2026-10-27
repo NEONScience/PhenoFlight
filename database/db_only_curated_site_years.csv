@@ -1,0 +1,45 @@
+sensor,site_id,survey_year,evi_start,evi_end,reason,curated_by,date,tier,why_blank,legacy_evi_start,legacy_evi_end,other_sensor_v4E_window
+MODIS,ABBY,2016,5/24/2016,7/14/2016,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.41,5/24/2016,7/14/2016,HLS v4E 2016-05-15 to 2016-06-29
+MODIS,ABBY,2021,6/10/2021,7/28/2021,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n2;baseline_in_prior_year_gap0.27,6/10/2021,7/28/2021,HLS v4E 2021-06-07 to 2021-07-24
+MODIS,ABBY,2024,7/4/2024,8/2/2024,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.32,7/4/2024,8/2/2024,HLS v4E 2024-06-07 to 2024-08-04
+MODIS,BARR,2020,7/20/2020,8/21/2020,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.26,7/20/2020,8/21/2020,
+MODIS,BARR,2024,7/13/2024,9/6/2024,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.42,7/13/2024,9/6/2024,HLS v4E 2024-07-24 to 2024-08-05
+MODIS,BONA,2016,6/5/2016,8/12/2016,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.34,6/5/2016,8/12/2016,HLS v4E 2016-06-25 to 2016-07-28
+MODIS,BONA,2023,6/22/2023,8/17/2023,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.38,6/22/2023,8/17/2023,HLS v4E 2023-07-19 to 2023-08-06
+MODIS,DEJU,2019,6/4/2019,8/3/2019,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.33,6/4/2019,8/3/2019,HLS v4E 2019-06-09 to 2019-07-26
+MODIS,DEJU,2021,6/7/2021,8/16/2021,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.42,6/7/2021,8/16/2021,HLS v4E 2021-06-13 to 2021-08-08
+MODIS,MOAB,2018,4/23/2018,5/20/2018,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.37,4/23/2018,5/20/2018,HLS v4E 2018-07-13 to 2018-08-03
+MODIS,ONAQ,2022,4/22/2022,5/20/2022,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.39,4/22/2022,5/20/2022,HLS v4E 2022-04-26 to 2022-05-19
+MODIS,RMNP,2021,6/4/2021,8/23/2021,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n2;rising_limb_too_short,6/4/2021,8/23/2021,HLS v4E 2021-06-24 to 2021-07-09
+MODIS,SOAP,2015,5/17/2015,6/4/2015,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.32,5/17/2015,6/4/2015,
+MODIS,SRER,2020,4/20/2020,5/8/2020,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.43,4/20/2020,5/8/2020,HLS v4E 2020-07-17 to 2020-08-01
+MODIS,STEI-CHEQ,2021,5/30/2021,8/6/2021,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.35,5/30/2021,8/6/2021,HLS v4E 2021-05-27 to 2021-08-17
+MODIS,TEAK,2015,7/1/2015,8/1/2015,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.45,7/1/2015,8/1/2015,
+MODIS,WREF,2016,6/6/2016,7/2/2016,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n2;baseline_in_prior_year_gap0.50,6/6/2016,7/2/2016,HLS v4E 2016-07-05 to 2016-07-29
+MODIS,WREF,2021,6/22/2021,7/19/2021,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n3;baseline_in_prior_year_gap0.35,6/22/2021,7/19/2021,HLS v4E 2021-05-25 to 2021-07-27
+MODIS,WREF,2022,7/14/2022,8/9/2022,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n2;baseline_in_prior_year_gap0.27,7/14/2022,8/9/2022,HLS v4E 2022-06-08 to 2022-08-07
+MODIS,WREF,2024,7/11/2024,8/9/2024,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n4;rising_limb_too_short,7/11/2024,8/9/2024,HLS v4E 2024-06-15 to 2024-07-19
+MODIS,YELL,2018,6/14/2018,7/22/2018,copied from legacy analyst dates,,,1,PELT withheld: multimodal_n2;baseline_in_prior_year_gap0.70,6/14/2018,7/22/2018,HLS v4E 2018-06-19 to 2018-07-13
+MODIS,YELL,2024,6/6/2024,7/20/2024,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.39,6/6/2024,7/20/2024,HLS v4E 2024-06-13 to 2024-07-08
+MODIS,CPER,2024,4/29/2024,5/27/2024,substituted late peak for early peak,JM,10/27/2026,2,excluded: PELT took a late peak (EOS 228); CPER is flown in spring; MODIS has a spring peak near DOY 137,8/17/2024,8/31/2024,HLS v4E 2024-05-06 to 2024-05-29
+MODIS,JORN,2024,4/25/2024,5/30/2024,copied from legacy analyst dates,,,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,4/25/2024,5/30/2024,HLS v4E 2024-07-10 to 2024-08-18
+MODIS,MOAB,2015,6/21/2015,7/22/2015,recalculated (no spring peak identified),JM,10/27/2026,2,excluded: PELT took the spring peak; pre-HLS year (MODIS curve only),6/16/2015,7/24/2015,
+MODIS,MOAB,2020,6/1/2020,7/17/2020,recalculated (no spring peak identified),JM,10/27/2026,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,5/21/2020,6/30/2020,HLS v4E 2020-06-22 to 2020-07-26
+MODIS,MOAB,2024,8/7/2024,9/1/2024,substituted late peak for early peak,JM,10/27/2026,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,5/21/2024,6/25/2024,HLS v4E 2024-08-15 to 2024-09-09
+MODIS,STER,2015,7/19/2015,8/12/2015,copied from legacy analyst dates,,,2,excluded: PELT took the spring peak; pre-HLS year (MODIS curve only),7/19/2015,8/12/2015,
+MODIS,STER,2016,7/12/2016,7/31/2016,copied from legacy analyst dates,,,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,7/12/2016,7/31/2016,HLS v4E 2016-07-16 to 2016-08-12
+MODIS,STER,2017,8/3/2017,8/21/2017,copied from legacy analyst dates,,,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,8/3/2017,8/21/2017,HLS v4E 2017-07-27 to 2017-08-12
+MODIS,STER,2021,7/15/2021,8/7/2021,copied from legacy analyst dates,,,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,7/15/2021,8/7/2021,HLS v4E 2021-07-18 to 2021-08-11
+MODIS,STER,2023,7/19/2023,8/9/2023,copied from legacy analyst dates,,,2,excluded: MODIS PELT took the spring peak but HLS has a summer peak this year,7/19/2023,8/9/2023,HLS v4E 2023-07-25 to 2023-08-15
+MODIS,JORN,2019,5/25/2019,10/16/2019,copied from legacy analyst dates,,,3,excluded: HLS also has no summer peak this year,5/25/2019,10/16/2019,
+MODIS,JORN,2020,7/17/2020,8/27/2020,substituted late peak for early peak,JM,10/27/2026,3,"excluded: HLS also has no summer peak this year (according to PELT, but not curation)",4/26/2020,5/22/2020,
+MODIS,JORN,2023,5/11/2023,6/24/2023,copied from legacy analyst dates,,,3,excluded: HLS also has no summer peak this year,5/11/2023,6/24/2023,
+MODIS,MOAB,2019,5/12/2019,6/5/2019,copied from legacy analyst dates,,,3,excluded: HLS also has no summer peak this year,5/12/2019,6/5/2019,
+MODIS,MOAB,2023,5/15/2023,6/10/2023,copied from legacy analyst dates,,,3,excluded: HLS also has no summer peak this year,5/15/2023,6/10/2023,
+HLS,SERC,2025,6/3/2025,8/10/2025,copied from legacy analyst dates,,,1,PELT withheld: baseline_in_prior_year_gap0.26,6/3/2025,8/10/2025,
+HLS,JORN,2019,6/8/2019,9/27/2019,recalculated from v4E data,JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,5/10/2019,10/3/2019,
+HLS,JORN,2020,7/16/2020,9/17/2020,recalculated from v4E data - substituted late peak for early peak,JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,5/5/2020,6/15/2020,
+HLS,JORN,2023,5/16/2023,6/28/2023,recalculated from v4E data (no fall peak identified),JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,5/17/2023,7/1/2023,
+HLS,MOAB,2019,5/16/2019,6/8/2019,recalculated from v4E data,JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,5/19/2019,7/30/2019,
+HLS,MOAB,2023,5/26/2023,6/16/2023,recalculated from v4E data,JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,5/7/2023,6/6/2023,
+HLS,MOAB,2025,5/5/2025,6/28/2025,recalculated from v4E data,JM,10/27/2026,3,excluded: no summer (second) peak in the HLS run; two-peak site flown in summer,7/9/2025,7/25/2025,
