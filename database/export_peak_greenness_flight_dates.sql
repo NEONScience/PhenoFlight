@@ -15,11 +15,17 @@
 --        - mean_peak_greenness.csv    (query 2)
 --        - flight_dates.csv           (query 3)
 --
+-- pg_date_source (queries 1 and 2; the database column is date_source, renamed here so it is not
+-- confused with data_source = MODIS/HLS) travels with the data. Rows tagged DB_ONLY_CURATED were
+-- hand-set for the app display and are NOT in the manuscript numbers: drop them
+-- (pg_date_source IS DISTINCT FROM 'DB_ONLY_CURATED') before using an export in any analysis.
+--
 -- Note: Table names are unqualified to match existing app queries
 -- (app/src/server.R). If your search_path does not include the
 -- `phenoflight` schema, prefix table names with `phenoflight.`.
 -- ============================================================================
 
+SET search_path TO phenoflight, public;
 
 -- ============================================================================
 -- 1) ANNUAL SITE-YEAR PEAK GREENNESS DATES (Start-of-Flight / End-of-Season)
@@ -32,7 +38,8 @@ SELECT
     ae.evi_start        AS sof_date,   -- Start of peak greenness (Start-of-Flight window)
     ae.evi_end          AS eos_date,   -- End of peak greenness (End-of-Season)
     ae.str_doy          AS start_doy,  -- SOF day-of-year
-    ae.end_doy          AS end_doy     -- EOS day-of-year
+    ae.end_doy          AS end_doy,    -- EOS day-of-year
+    ae.date_source      AS pg_date_source -- PELT | PELT_CURATED | DB_ONLY_CURATED | LEGACY_MANUAL; NULL = no date
 FROM annual_evi ae
 JOIN site_info si ON si.site_id = ae.site_id
 
@@ -45,7 +52,8 @@ SELECT
     ahe.evi_start        AS sof_date,
     ahe.evi_end          AS eos_date,
     ahe.str_day          AS start_doy,
-    ahe.end_day          AS end_doy
+    ahe.end_day          AS end_doy,
+    ahe.date_source      AS pg_date_source
 FROM annual_hls_evi ahe
 JOIN site_info si ON si.domain_site = ahe.site_id
 
@@ -63,7 +71,8 @@ SELECT
     me.mean_evi_end,
     me.mean_evi_mid,     -- midpoint DOY of peak greenness window
     me.mean_evi_width,   -- duration (days) of peak greenness window
-    me.stdev
+    me.stdev,
+    me.date_source       AS pg_date_source -- PELT | LEGACY_MANUAL; NULL for GUAN and LAJA (not reloaded)
 FROM mean_evi me
 JOIN site_info si ON si.site_id = me.site_id
 
@@ -78,7 +87,8 @@ SELECT
         + EXTRACT(DOY FROM mhe.mean_evi_end::date)) / 2.0   AS mean_evi_mid,
     EXTRACT(DOY FROM mhe.mean_evi_end::date)
         - EXTRACT(DOY FROM mhe.mean_evi_start::date)         AS mean_evi_width,
-    mhe.stdev
+    mhe.stdev,
+    mhe.date_source      AS pg_date_source
 FROM mean_hls_evi mhe
 JOIN site_info si ON si.domain_site = mhe.site_id
 
