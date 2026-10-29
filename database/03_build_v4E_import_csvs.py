@@ -32,7 +32,9 @@ Design decisions (author, 2026-10-26):
 
 DB-only curated dates live in CURATED_FILE (version-controlled, in this folder). Columns:
 sensor, site_id, survey_year, evi_start, evi_end, reason, curated_by, date. It may only FILL
-blank site-years (the script stops if a row would overwrite a PELT / legacy date). Give WOOD
+blank site-years and replace LEGACY_MANUAL rows (the script stops if a row would overwrite a PELT /
+PELT_CURATED date). Mean-window overrides live in db_only_curated_means.csv (columns: sensor, site_id,
+evi_start, evi_end, reason, curated_by, date; optional stdev, num_years); one row per site per sensor. Give WOOD
 and DCFS the same rows, since they share a flight box. Use the table's own site_id form
 (bare, e.g. DCFS, STEI-CHEQ) for both sensors.
 
@@ -44,12 +46,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from veg_label_overrides import LABEL_OVERRIDES
+
 V4E_EXPORT = Path(r"C:\Users\jmusinsky\Documents\Python Scripts\Planetscope_Phenology\R\output\v4E\export")
 LEGACY = Path(r"C:\Users\jmusinsky\Documents\Flight Operations\Flight Season Planning\Phenology\PhenoFlight_DB_Exports")
 MODIS_CURATION = Path(r"C:\Users\jmusinsky\Documents\R_Scripts\MODIS\pelt_curation.csv")
 HLS_CURATION = Path(r"C:\Users\jmusinsky\Documents\R_Scripts\HLS\freeze_v4E_2026-10-06\pelt_out_network\pelt_curation_applied.csv")
 HLS_PIPELINE_ANNUAL = Path(r"C:\Users\jmusinsky\Documents\R_Scripts\HLS\freeze_v4E_2026-10-06\pelt_out_network\pelt_transitions_annual.csv")
 CURATED_FILE = Path(__file__).with_name("db_only_curated_site_years.csv")
+MEAN_CURATED_FILE = Path(__file__).with_name("db_only_curated_means.csv")
 OUT_DIR = Path(r"C:\Users\jmusinsky\Documents\Flight Operations\Flight Season Planning\Phenology\PhenoFlight_v4E_Import")
 
 NOT_IN_PHENOFLIGHT = {"GUAN", "LAJA"}
@@ -146,9 +151,10 @@ def build_annual(sensor, v4e, legacy_ann, excl):
         cur = cur.dropna(subset=["evi_start", "evi_end"])  # worksheet rows not yet filled in are skipped
     for r in cur.itertuples():
         mask = (out.site_id == r.site_id) & (out.survey_year == int(r.survey_year))
-        if out.loc[mask, "date_source"].notna().any():
+        if out.loc[mask, "date_source"].isin(["PELT", "PELT_CURATED", "DB_ONLY_CURATED"]).any():
             sys.exit(f"db_only_curated_site_years.csv: {S} {r.site_id} {r.survey_year} already has a "
-                     "PELT/legacy date. The curated file may only fill blank site-years.")
+                     "PELT / PELT_CURATED date (or a duplicate curated row). The curated file may fill blank "
+                     "site-years and replace LEGACY_MANUAL rows only.")
         out = out[~mask]
         row = dict(site_id=r.site_id, survey_year=int(r.survey_year),
                    evi_start=pd.to_datetime(r.evi_start).strftime("%Y-%m-%d"),
@@ -197,10 +203,36 @@ def build_mean(sensor, ann, legacy_mean):
     sj["date_source"], sj["row_class"], sj["note"] = "LEGACY_MANUAL", "legacy_manual", "SJER analyst dates, pre-v4E"
     m = pd.concat([m, sj], ignore_index=True)
 
+    # vegetation labels follow the analyses (veg_label_overrides.py); the mean_evi table has no label column
+    if "veg_type" in m.columns:
+        for site, (vt, vd) in LABEL_OVERRIDES.items():
+            m.loc[m.site_id == site, ["veg_type", "veg_desc"]] = [vt, vd]
+
+    # Mean-window overrides for display. Each file row replaces that site's mean dates and keeps
+    # its stdev / num_years unless the file supplies them.
+    if MEAN_CURATED_FILE.exists():
+        mc = read(MEAN_CURATED_FILE)
+        mc = mc[mc["sensor"].str.upper() == sensor.upper()].dropna(subset=["evi_start", "evi_end"])
+        for r in mc.itertuples():
+            mask = m.site_id == r.site_id
+            if mask.sum() != 1:
+                sys.exit(f"db_only_curated_means.csv: {sensor.upper()} {r.site_id} matches {mask.sum()} mean rows (expected 1).")
+            m.loc[mask, "mean_evi_start"] = pd.to_datetime(r.evi_start).strftime("%Y-%m-%d")
+            m.loc[mask, "mean_evi_end"] = pd.to_datetime(r.evi_end).strftime("%Y-%m-%d")
+            m.loc[mask, ["date_source", "row_class", "note"]] = ["DB_ONLY_CURATED", "db_only_curated", r.reason]
+            for col in ("stdev", "num_years"):
+                if pd.notna(getattr(r, col, np.nan)):
+                    m.loc[mask, col] = getattr(r, col)
+            if str(getattr(r, "stats_from_annual", "")).strip().lower() in ("yes", "true", "1"):
+                # display-only: recompute from this site's DB_ONLY_CURATED annual windows (sample SD of EOS day)
+                d = ann[(ann.site_id == r.site_id) & (ann.date_source == "DB_ONLY_CURATED")].dropna(subset=["str_day"])
+                m.loc[mask, "num_years"] = len(d)
+                m.loc[mask, "stdev"] = round(float(d.str_day.astype(float).std(ddof=1)), 1)
+
     s = pd.to_datetime(m.mean_evi_start).dt.dayofyear
     e = pd.to_datetime(m.mean_evi_end).dt.dayofyear
     if sensor == "modis":
-        calc = m.date_source == "PELT"
+        calc = m.date_source.isin(["PELT", "DB_ONLY_CURATED"])
         m.loc[calc, "mean_evi_mid"] = np.floor((s[calc] + e[calc]) / 2 + 0.5)  # legacy convention: integer, .5 rounds up
         m.loc[calc, "mean_evi_width"] = (e - s)[calc]
         m.loc[calc, "height"] = 1
@@ -270,10 +302,11 @@ def main():
     print("\ndate_source COUNTS (annual tables):")
     for sensor, (ann, _) in result.items():
         print(f"  {sensor.upper()}: {ann.date_source.fillna('(blank)').value_counts().to_dict()}")
-    print("\nANCHORS (expected on the 2026-10-26 inputs, with an empty db_only_curated_site_years.csv):")
-    print("  annual_evi_v4E.csv 911 rows (864 PELT/PELT_CURATED + 10 LEGACY_MANUAL + 37 blank); annual_hls_evi_v4E.csv 438 rows (421 + 10 + 7)")
+    print("\nANCHORS (expected with the 2026-10-29 curated files: 37 MODIS + 17 HLS site-year rows, 4 HLS mean rows):")
+    print("  annual_evi_v4E.csv 911 rows (864 PELT/PELT_CURATED + 10 LEGACY_MANUAL + 37 DB_ONLY_CURATED); annual_hls_evi_v4E.csv 438 rows (421 PELT/PELT_CURATED + 17 DB_ONLY_CURATED, 0 LEGACY_MANUAL, 0 blank)")
     print("  PELT_CURATED: MODIS 2 (RMNP 2024, ONAQ 2021); HLS about 27 (a WOOD_DCFS year counts twice, once per site)")
-    print("  mean_evi_v4E.csv 44 rows; mean_hls_evi_v4E.csv 44 rows (43 v4E sites + SJER)")
+    print("  mean_evi_v4E.csv 44 rows; mean_hls_evi_v4E.csv 44 rows (40 PELT + 4 DB_ONLY_CURATED: SJER 2025-03-10 to 2025-04-13, stdev 24.4, num_years 10; JORN 2025-08-21 to 2025-09-28; MOAB 2025-07-30 to 2025-09-06; STER 2025-07-24 to 2025-08-16)")
+    print(f"  mean_hls_evi_v4E.csv labels overridden for: {sorted(LABEL_OVERRIDES)} (JORN GR, MOAB GR, NIWO SH, CLBJ DB)")
     print("  (WOOD and DCFS are both present, so a mirrored copy adds 0 rows.)")
 
 

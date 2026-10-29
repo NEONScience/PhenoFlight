@@ -1,0 +1,5 @@
+sensor,site_id,evi_start,evi_end,reason,curated_by,date,stdev,num_years,stats_from_annual
+HLS,SJER,2025-03-10,2025-04-13,v4E curated mean-curve EOS/SOF (90%/90%); SJER has no PELT row,JM,10/29/2026,,,yes
+HLS,JORN,2025-08-21,2025-09-28,curated mean-curve EOS/SOF (DOY 233 / 271; 90%/90% crossings),JM,10/29/2026,,,
+HLS,MOAB,2025-07-30,2025-09-06,curated mean-curve EOS/SOF (DOY 211 / 249),JM,10/29/2026,,,
+HLS,STER,2025-07-24,2025-08-16,curated mean-curve EOS/SOF (DOY 205 / 228),JM,10/29/2026,,,

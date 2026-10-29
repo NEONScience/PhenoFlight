@@ -15,9 +15,10 @@ Design decisions (stated so they can be overruled):
     for BARR and TOOL; SERC, for example, loses 19 of its 460 days.
   * `mean` is the v4E multi-year mean for that day (from `..._DOY_Means.csv`, which needs >= 3 years).
     The app ignores this column for HLS (it averages evi_value), so it is for reference only.
-  * site, site_id, veg_type and veg_desc are copied from the CURRENT table (the inventory CSV), so
-    labels do not change and every app join keeps working. The script REPORTS where the v4E file's
-    vegetation code differs (MOAB is expected: the table says SH, v4E says GR). It does not change them.
+  * site and site_id are copied from the CURRENT table (the inventory CSV), so every app join keeps working.
+    veg_type and veg_desc are copied from it too, EXCEPT the sites in veg_label_overrides.py (JORN, MOAB, NIWO,
+    CLBJ), which get the analysis label (author decision, 2026-10-29). The report keeps the table's old label
+    (veg_db), the label written (veg_out) and the v4E file's code (veg_file).
   * WOOD and DCFS share one v4E file (WOOD_FB_GR) and get identical rows.
   * GUAN and LAJA are not in PhenoFlight and are skipped. The script stops if any table site has no file.
 
@@ -30,6 +31,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from veg_label_overrides import LABEL_OVERRIDES, label_for
 
 CURVE_DIR = Path(r"C:\Users\jmusinsky\Documents\R_Scripts\HLS\data_out")
 PELT_MEAN = Path(r"C:\Users\jmusinsky\Documents\R_Scripts\HLS\pelt_out_network\pelt_transitions_mean.csv")
@@ -104,9 +107,10 @@ def main():
 
         for s in sites:
             row = inv.loc[s]
+            veg_type, veg_desc = label_for(s, row.veg_type, row.veg_desc)
             part = long[["year", "doy", "evi_value", "mean"]].copy()
-            part.insert(0, "veg_desc", row.veg_desc)
-            part.insert(0, "veg_type", row.veg_type)
+            part.insert(0, "veg_desc", veg_desc)
+            part.insert(0, "veg_type", veg_type)
             part.insert(0, "site_id", row.site_id)
             part.insert(0, "site", s)
             out.append(part)
@@ -116,8 +120,8 @@ def main():
             pk = pelt.loc[pelt_key] if has_pelt else None
             report.append(dict(
                 site=s, file_key=key, n_rows=len(part), n_rows_old=int(row.n_rows),
-                veg_db=row.veg_type, veg_file=key.split("_")[-1],
-                veg_differs=row.veg_type != key.split("_")[-1],
+                veg_db=row.veg_type, veg_out=veg_type, veg_file=key.split("_")[-1],
+                veg_differs=veg_type != key.split("_")[-1],
                 mean_peak_doy=pk_doy, mean_peak_evi=round(pk_evi, 4),
                 pelt_peak_doy=int(pk.peak_doy) if has_pelt else np.nan,
                 pelt_peak_evi=round(float(pk.peak_evi), 4) if has_pelt else np.nan,
@@ -147,7 +151,8 @@ def main():
 
     print(f"\nwrote {OUT_CSV.name}: {len(df)} rows, {df.site.nunique()} sites (live table today: {int(inv.n_rows.sum())} rows)")
     print(f"wrote {REPORT_CSV.name}")
-    print(f"\nveg code differs from the table (reported, NOT changed): {rep[rep.veg_differs].site.tolist()}")
+    print(f"\nlabels overridden (veg_label_overrides.py): {sorted(rep[rep.veg_db != rep.veg_out].site.tolist())}")
+    print(f"label written differs from the v4E file's veg code: {rep[rep.veg_differs].site.tolist()}")
     print(f"mean-curve peak differs from the PELT output: {rep[rep.peak_matches_pelt.astype(str) == 'False'].site.tolist()}")
     print(f"sites with no PELT row (not compared): {rep[rep.peak_matches_pelt.astype(str) == 'no PELT row'].site.tolist()}")
     print(f"max |app mean - v4E mean| over days with >= 3 years: {rep.max_abs_app_vs_v4e_mean.max()}")
@@ -155,6 +160,8 @@ def main():
     s = rep[rep.site == "SERC"].iloc[0]
     print(f"\nANCHOR  SERC mean-curve peak: DOY {s.mean_peak_doy}, EVI {s.mean_peak_evi}  (expected 177, 0.688)")
     print("Expected: 44 sites, no STOP line above, rows fewer than the live table, SJER the only site with no PELT row.")
+    print("Expected labels: overridden = ['JORN', 'MOAB', 'NIWO'] (CLBJ is already DB in the HLS table); "
+          "label written differs from the v4E file's veg code = [].")
 
 
 if __name__ == "__main__":
